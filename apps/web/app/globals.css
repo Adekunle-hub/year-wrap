@@ -1,0 +1,319 @@
+@import "tailwindcss";
+
+/* YearWrapped app surfaces use a light, Cal-inspired system. Movie playback
+   remains cinematic; the UI keeps the controls calm and easy to scan. */
+
+:root {
+  color-scheme: light;
+
+  /* Semantic shadcn tokens. */
+  --background: #faf8f3;
+  --foreground: #1d2923;
+  --card: #fffefa;
+  --card-foreground: #1d2923;
+  --popover: #fffefa;
+  --popover-foreground: #1d2923;
+  --primary: #1e4338;
+  --primary-foreground: #ffffff;
+  --secondary: #f0ede5;
+  --secondary-foreground: #1d2923;
+  --muted: #f0ede5;
+  --muted-foreground: #696e67;
+  --accent: #f2e6d4;
+  --accent-foreground: #1d2923;
+  --destructive: #dc2626;
+  --success: #059669;
+  --border: #e6e1d7;
+  --input: #d5cfc3;
+  --ring: #1e4338;
+  --radius: 0.75rem;
+
+  --color-ink: #17231e;
+  --color-ink-raised: #23352d;
+  --color-ink-overlay: #3c4a43;
+  --color-paper: #faf8f3;
+  --color-text: #1d2923;
+  --color-text-muted: #696e67;
+  --color-text-dim: #96978f;
+  --color-border: var(--border);
+
+  --color-accent: #d98a68;
+  --color-accent-strong: #e8a27c;
+  --color-accent-ink: #2b170f;
+
+  --color-danger: var(--destructive);
+  --color-success: var(--success);
+
+  --font-sans: var(--font-manrope), Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
+  --font-handwritten: "Caveat", "Comic Sans MS", cursive;
+
+  --ease-cinematic: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.68, -0.55, 0.27, 1.55);
+  --duration-fast: 160ms;
+  --duration-base: 320ms;
+  --duration-slow: 640ms;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+}
+
+.dark,
+:root[data-color-mode="dark"] {
+  color-scheme: dark;
+  --background: #111111;
+  --foreground: #f4f4f5;
+  --card: #171717;
+  --card-foreground: #f4f4f5;
+  --popover: #171717;
+  --popover-foreground: #f4f4f5;
+  --primary: #f4f4f5;
+  --primary-foreground: #111111;
+  --secondary: #262626;
+  --secondary-foreground: #f4f4f5;
+  --muted: #262626;
+  --muted-foreground: #a3a3a3;
+  --accent: #262626;
+  --accent-foreground: #f4f4f5;
+  --destructive: #ef4444;
+  --success: #4ade80;
+  --border: #262626;
+  --input: #393939;
+  --ring: #d4d4d8;
+  --color-ink: #111111;
+  --color-ink-raised: #171717;
+  --color-ink-overlay: #262626;
+  --color-text: #f4f4f5;
+  --color-text-muted: #a3a3a3;
+  --color-text-dim: #737373;
+  --color-border: var(--border);
+  --color-danger: var(--destructive);
+  --color-success: var(--success);
+}
+
+/* Theme: Cinematic — dramatic, rich, high contrast, amber on near-black */
+:root[data-theme="cinematic"] {
+  --color-ink: #08080a;
+  --color-ink-raised: #121215;
+  --color-accent: #f5b942;
+  --color-accent-strong: #ffcf6b;
+  --font-display: "Fraunces", "Playfair Display", Georgia, serif;
+  --grain-opacity: 0.08;
+}
+
+/* Theme: Beautiful Chaos — playful, saturated, energetic */
+:root[data-theme="chaos"] {
+  --color-ink: #120a1a;
+  --color-ink-raised: #1c1028;
+  --color-accent: #ff5fa2;
+  --color-accent-strong: #7df9ff;
+  --font-display: "Fraunces", "Clash Display", Georgia, serif;
+  --grain-opacity: 0.04;
+}
+
+/* Theme: Nostalgic — warm, scrapbook, handwritten accents */
+:root[data-theme="nostalgic"] {
+  --color-ink: #1b140d;
+  --color-ink-raised: #261c12;
+  --color-paper: #f4e9d8;
+  --color-accent: #d98a3d;
+  --color-accent-strong: #e8b05f;
+  --font-display: "Caveat", "Fraunces", Georgia, serif;
+  --grain-opacity: 0.12;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-ink: var(--color-ink);
+  --color-ink-raised: var(--color-ink-raised);
+  --color-ink-overlay: var(--color-ink-overlay);
+  --color-paper: var(--color-paper);
+  --color-text: var(--color-text);
+  --color-text-muted: var(--color-text-muted);
+  --color-text-dim: var(--color-text-dim);
+  --color-border: var(--color-border);
+  --color-accent: var(--color-accent);
+  --color-accent-strong: var(--color-accent-strong);
+  --color-accent-ink: var(--color-accent-ink);
+  --color-danger: var(--color-danger);
+  --color-success: var(--color-success);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-handwritten: var(--font-handwritten);
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  background: var(--background);
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+.lucide {
+  stroke-width: 1.75;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  color: var(--foreground);
+}
+
+/* Quiet section labels used across the creation flow. */
+.caption-micro {
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.emoji-font {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+
+.surface-chrome {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+}
+
+.movie-progress {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+}
+
+.movie-progress::-webkit-progress-bar {
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.movie-progress::-webkit-progress-value {
+  border-radius: 9999px;
+  background: var(--color-accent);
+  transition: width 240ms ease-out;
+}
+
+.movie-progress::-moz-progress-bar {
+  border-radius: 9999px;
+  background: var(--color-accent);
+}
+
+/* Subtle film grain overlay, theme-intensity driven */
+.grain-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  opacity: var(--grain-opacity, 0.06);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* Landing-page sample film frames (features/landing/components/SampleStoryboard).
+   With reduced motion these settle on their base styles: full bars, filled year. */
+.yw-marquee { animation: yw-marquee 14s linear infinite; }
+.yw-marquee-rev { animation: yw-marquee 16s linear infinite reverse; }
+@keyframes yw-marquee { to { transform: translateX(-50%); } }
+
+/* scaleX, not width: a transform runs on the GPU without re-laying out the page every frame. */
+.yw-fill { transform-origin: left; animation: yw-fill 4s linear infinite; }
+@keyframes yw-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* SampleStoryboard sets this while it's scrolled out of view. */
+[data-offscreen] .yw-marquee, [data-offscreen] .yw-marquee-rev, [data-offscreen] .yw-fill,
+[data-offscreen] .yw-fill-up, [data-offscreen] .yw-spin, [data-offscreen] .yw-drift { animation-play-state: paused; }
+
+.yw-fill-up { animation: yw-fill-up 4s var(--ease-cinematic) infinite; }
+@keyframes yw-fill-up {
+  0%, 12% { clip-path: inset(100% 0 0 0); }
+  55%, 100% { clip-path: inset(0 0 0 0); }
+}
+
+.yw-spin { animation: yw-spin 24s linear infinite; }
+@keyframes yw-spin { to { rotate: 360deg; } }
+
+.yw-drift { animation: yw-drift 6s ease-in-out infinite alternate; }
+@keyframes yw-drift { to { scale: 1.04; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Song part picker (components/shared/SongPartPicker.tsx): the range input
+   sits over a drawn track, so only its thumb shows. */
+.song-part-range::-webkit-slider-runnable-track { background: transparent; height: 100%; }
+.song-part-range::-moz-range-track { background: transparent; }
+.song-part-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 7px;
+  border-radius: 9999px;
+  background: var(--background);
+  border: 3px solid var(--primary);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.song-part-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--background);
+  border: 3px solid var(--primary);
+}
+.song-part-range:focus-visible { outline: none; }
+.song-part-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 30%, transparent); }
+.song-part-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 30%, transparent); }
