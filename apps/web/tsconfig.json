@@ -28,6 +28,18 @@
       ],
       "@movie/*": [
         "../../services/renderer/remotion/*"
+      ],
+      "react": [
+        "./node_modules/@types/react"
+      ],
+      "react/*": [
+        "./node_modules/@types/react/*"
+      ],
+      "remotion": [
+        "./node_modules/remotion"
+      ],
+      "@remotion/fonts": [
+        "./node_modules/@remotion/fonts"
       ]
     }
   },
