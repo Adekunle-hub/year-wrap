@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="132 132 248 248" role="img" aria-label="YearWrapped">
+  <path d="M132 168 Q132 132 168 132 L300 132 L380 212 L380 344 Q380 380 344 380 L168 380 Q132 380 132 344 Z" fill="#1e4338"/>
+  <path d="M300 132 L300 196 Q300 212 316 212 L380 212 Z" fill="#e8bb76"/>
+  <path d="M226 214 L314 266 L226 318 Z" fill="#faf8f3" stroke="#faf8f3" stroke-width="20" stroke-linejoin="round"/>
+</svg>
