@@ -1,0 +1,117 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://yearwrapped.internal/contracts/storyboard.schema.json",
+  "title": "YearWrapped Storyboard",
+  "description": "Canonical, versioned contract produced by services/backend (Pydantic: app/schemas/storyboard.py) and consumed by apps/web (Remotion Player preview) and services/renderer (final export). See PRD.md section 23.",
+  "type": "object",
+  "required": ["schemaVersion", "year", "movieTitle", "theme", "tone", "fps", "width", "height", "durationFrames", "scenes"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "year": { "type": "integer", "minimum": 2000, "maximum": 2100 },
+    "movieTitle": { "type": "string", "maxLength": 80 },
+    "theme": { "type": "string", "enum": ["cinematic", "beautiful_chaos", "nostalgic", "minimal"] },
+    "tone": { "type": "string", "enum": ["comedy", "romantic", "adventure", "drama", "comeback", "chaos", "mixed"] },
+    "fps": { "const": 30 },
+    "width": { "type": "integer", "enum": [720, 1080] },
+    "height": { "type": "integer", "enum": [1280, 1920] },
+    "durationFrames": { "type": "integer", "minimum": 600, "maximum": 2250 },
+    "scenes": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 12,
+      "items": { "$ref": "#/definitions/scene" }
+    },
+    "personalAward": {
+      "type": ["object", "null"],
+      "properties": {
+        "title": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 200 }
+      },
+      "required": ["title", "description"],
+      "additionalProperties": false
+    },
+    "closingMessage": { "type": "string", "maxLength": 400 },
+    "soundtrack": {
+      "description": "Song of the year picked from Spotify. Metadata only: shown in the movie, played beside it on web pages via Spotify embed (never mixed into the video).",
+      "type": ["object", "null"],
+      "properties": {
+        "provider": { "enum": ["spotify", "upload"] },
+        "audioAssetId": { "type": ["string", "null"], "pattern": "^[0-9a-f-]{36}$" },
+        "trackId": { "type": "string", "pattern": "^[A-Za-z0-9-]{22,36}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "artist": { "type": "string", "maxLength": 160 },
+        "album": { "type": ["string", "null"], "maxLength": 160 },
+        "imageUrl": { "type": ["string", "null"], "pattern": "^https://i\\.scdn\\.co/image/[A-Za-z0-9]+$" },
+        "externalUrl": { "type": ["string", "null"], "pattern": "^https://open\\.spotify\\.com/track/[A-Za-z0-9]{22}" },
+        "durationMs": { "type": ["integer", "null"], "minimum": 0, "maximum": 86400000 },
+        "startMs": { "type": ["integer", "null"], "minimum": 0, "maximum": 86400000, "description": "Start of the chosen part (max 30s) that pages play with the movie." },
+        "clipMs": { "type": ["integer", "null"], "minimum": 5000, "maximum": 30000 }
+      },
+      "required": ["provider", "trackId", "title"],
+      "additionalProperties": false
+    }
+  },
+  "definitions": {
+    "scene": {
+      "type": "object",
+      "required": ["id", "type", "durationFrames", "animation", "mediaIds", "statisticIds", "sourceInputIds"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "type": {
+          "type": "string",
+          "enum": [
+            "intro",
+            "statistic",
+            "monthly-montage",
+            "highlight",
+            "plot-twist",
+            "people",
+            "reflection",
+            "next-chapter"
+          ]
+        },
+        "durationFrames": { "type": "integer", "minimum": 30, "maximum": 600 },
+        "headline": { "type": ["string", "null"], "maxLength": 80 },
+        "caption": { "type": ["string", "null"], "maxLength": 220 },
+        "voiceoverText": { "type": ["string", "null"], "maxLength": 400 },
+        "animation": {
+          "type": "string",
+          "enum": [
+            "cinematic-reveal",
+            "animated-counter",
+            "film-strip",
+            "polaroid-fall",
+            "kinetic-type",
+            "newspaper-reveal",
+            "parallax-zoom",
+            "split-screen",
+            "film-burn",
+            "scrapbook",
+            "calendar-flip",
+            "timeline",
+            "beat-sync",
+            "confetti",
+            "crossfade",
+            "credits-sequence",
+            "photo-wall",
+            "countdown",
+            "title-slam",
+            "moment-cuts",
+            "year-numbers",
+            "photo-mosaic",
+            "award-reveal",
+            "quote-slam",
+            "finale",
+            "soundtrack-card",
+            "month-chapter"
+          ]
+        },
+        "mediaIds": { "type": "array", "items": { "type": "string" }, "maxItems": 12 },
+        "statisticIds": { "type": "array", "items": { "type": "string" }, "maxItems": 6 },
+        "sourceInputIds": { "type": "array", "items": { "type": "string" }, "maxItems": 6 }
+      }
+    }
+  }
+}
