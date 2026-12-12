@@ -1,0 +1,34 @@
+# Life Wrapped 2026 — backend service.
+# UNVERIFIED in this build: no Python interpreter is available in the
+# environment this was written in, so these pins have not been installed or
+# run. Before trusting this file, create a venv and run:
+#   pip install -r requirements.txt && pytest
+# and fix whatever that surfaces (see TASKS.md "Verified vs. Stubbed").
+
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+pydantic==2.10.3
+pydantic-settings==2.6.1
+sqlalchemy==2.0.36
+alembic==1.14.0
+psycopg2-binary==2.9.10
+celery==5.4.0
+redis==5.2.1
+httpx==0.28.1
+python-multipart==0.0.17
+itsdangerous==2.2.0
+Pillow==11.0.0
+exifread==3.0.0
+imagehash==4.3.1
+opencv-python-headless==4.10.0.84
+numpy==2.1.3
+python-dotenv==1.0.1
+# scikit-learn intentionally NOT pinned here: nothing in app/ imports it yet
+# (clustering.py is time-window-only; visual-embedding clustering is
+# explicitly deferred per the PRD). Add it back when that's actually built —
+# no sense pulling in scipy (35MB) for code that doesn't exist.
+
+# dev / test
+pytest==8.3.4
+pytest-asyncio==0.24.0
+httpx[http2]==0.28.1
