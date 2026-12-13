@@ -17,6 +17,15 @@ type PreviewReadyProps = {
   soundtrack?: Soundtrack | null;
 };
 
+// The file is served by the backend, another origin, where browsers ignore
+// <a download> and just play the video. Asking the backend for an attachment
+// makes "Save" really save. (Signed cloud-storage links can't take extra
+// query parameters, so those are left as they are.)
+function saveUrl(url: string): string {
+  if (!url.includes("/api/v1/media/file")) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}download=1&filename=yearwrapped-movie.mp4`;
+}
+
 export function PreviewReady({ sessionId, downloadUrl, shareUrl, copied, onShare, onCopy, soundtrack }: PreviewReadyProps) {
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center py-8 text-center sm:py-12">
@@ -55,7 +64,7 @@ export function PreviewReady({ sessionId, downloadUrl, shareUrl, copied, onShare
 
         {downloadUrl && (
           <Button asChild variant="outline" size="lg" className="rounded-xl bg-card">
-            <a href={downloadUrl} download>Save your movie</a>
+            <a href={saveUrl(downloadUrl)} download="yearwrapped-movie.mp4">Save your movie</a>
           </Button>
         )}
       </div>

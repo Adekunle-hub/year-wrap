@@ -38,6 +38,41 @@ export function liveTranscriptionSupported(): boolean {
   return Boolean(w.SpeechRecognition ?? w.webkitSpeechRecognition);
 }
 
+/*
+ * When the microphone can't start, the browser usually shows nothing: once mic
+ * access was blocked it never asks again, and apps' built-in browsers
+ * (WhatsApp, Instagram, ...) often have no mic at all. So say what happened
+ * and what to tap, instead of only "allow microphone access".
+ */
+function microphoneErrorMessage(err: unknown): string {
+  const name = (err as { name?: string } | null)?.name ?? "";
+  const ua = navigator.userAgent;
+  const isIos = /iPhone|iPad|iPod/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
+  const inAppBrowser = /FBAN|FBAV|Instagram|Line\/|Twitter|TikTok|Snapchat|musical_ly|; wv\)/i.test(ua);
+  const unsupported = !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined";
+
+  if (!window.isSecureContext) {
+    return "Voice notes need a secure link. Open this page with https:// and try again, or switch to typing instead.";
+  }
+  if (inAppBrowser || unsupported) {
+    return isIos
+      ? "Voice notes don't work in this app's built-in browser. Tap Share or the menu, choose Open in Safari, and record there. Or switch to typing instead."
+      : "Voice notes don't work in this app's built-in browser. Tap the menu (three dots), choose Open in Chrome, and record there. Or switch to typing instead.";
+  }
+  if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError") {
+    return isIos
+      ? "Your microphone is blocked for this site. Tap aA in the address bar, then Website Settings, set Microphone to Allow, and tap record again. If that doesn't help, turn on Settings > Safari > Microphone. Or switch to typing instead."
+      : "Your microphone is blocked for this site. Tap the icon to the left of the web address, open Permissions (or Site settings), set Microphone to Allow, then reload and tap record again. Or switch to typing instead.";
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError" || name === "OverconstrainedError") {
+    return "No microphone was found on this device. Switch to typing instead.";
+  }
+  if (name === "NotReadableError" || name === "TrackStartError" || name === "AbortError") {
+    return "Your microphone is busy in another app, such as a call or a voice recorder. Close it and tap record again, or switch to typing instead.";
+  }
+  return "The microphone couldn't start. Tap record again, or switch to typing instead.";
+}
+
 export function useVoiceRecorder() {
   const [isRecording, setIsRecording] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -156,10 +191,10 @@ export function useVoiceRecorder() {
           return next;
         });
       }, 1000);
-    } catch {
+    } catch (err) {
       stream?.getTracks().forEach((track) => track.stop());
       setIsRecording(false);
-      setError("Allow microphone access to record, or switch to typing instead.");
+      setError(microphoneErrorMessage(err));
     }
   }, [stop, startListening]);
 

@@ -115,7 +115,11 @@ async def local_upload(
 
 
 @router.get("/file")
-def get_file(path: str = Query(...)):
+def get_file(
+    path: str = Query(...),
+    download: bool = Query(False),
+    filename: str | None = Query(None, max_length=100),
+):
     full = storage.local_path(path)
     if full is None or not full.is_file():
         raise HTTPException(status_code=404, detail="File not found")
@@ -123,7 +127,14 @@ def get_file(path: str = Query(...)):
     # it directly, and videos get range requests). Paths hold a fresh uuid and
     # are never rewritten, so the file can be cached for good.
     media_type = mimetypes.guess_type(full.name)[0] or "application/octet-stream"
-    return FileResponse(full, media_type=media_type, headers={"Cache-Control": "private, max-age=31536000, immutable"})
+    headers = {"Cache-Control": "private, max-age=31536000, immutable"}
+    if download:
+        # The website lives on another origin, where browsers ignore the
+        # <a download> attribute: an attachment header is what makes a "Save"
+        # link save the file instead of playing it.
+        name = "".join(c for c in (filename or full.name) if c.isalnum() or c in "-_.") or full.name
+        return FileResponse(full, media_type=media_type, headers=headers, filename=name, content_disposition_type="attachment")
+    return FileResponse(full, media_type=media_type, headers=headers)
 
 
 @router.post("/complete", response_model=MediaAssetOut)
