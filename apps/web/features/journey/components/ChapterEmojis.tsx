@@ -93,7 +93,7 @@ export function ChapterEmojis({ sessionId, onDone, onBack }: { sessionId: string
       <div>
         <p role="status" aria-live="polite" className="sr-only">{selected.length} of {MAX_EMOJIS} emojis selected.</p>
         {selected.length > 0 && (
-          <ul aria-label="Selected emojis" className="surface-chrome mb-4 flex min-h-14 flex-wrap items-center gap-2 rounded-xl px-3 py-2.5">
+          <ul aria-label="Selected emojis" className="surface-chrome mb-4 flex min-h-14 flex-wrap items-center gap-2 rounded-[8px] px-3 py-2.5">
             {selected.map((emoji) => (
               <li key={emoji}>
                 <button
@@ -124,7 +124,7 @@ export function ChapterEmojis({ sessionId, onDone, onBack }: { sessionId: string
                     aria-pressed={isSelected}
                     aria-label={`${emoji}${isSelected ? ", selected" : ""}`}
                     onClick={() => toggle(emoji)}
-                    className={`emoji-font aspect-square h-auto w-full rounded-xl p-0 text-xl ${isSelected ? "ring-1 ring-primary" : ""}`}
+                    className={`emoji-font aspect-square h-auto w-full rounded-[8px] p-0 text-xl ${isSelected ? "ring-1 ring-primary" : ""}`}
                   >
                     {emoji}
                   </Button>
