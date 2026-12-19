@@ -42,7 +42,7 @@ function PublicMovie({ token }: { token: string }) {
         {state === "loading" && (
           <div className="flex flex-col items-center py-12">
             <h1 className="sr-only">Loading movie…</h1>
-            <span className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Loader2 aria-hidden="true" className="size-5 animate-spin" /></span>
+            <span className="mb-4 flex size-12 items-center justify-center rounded-[10px] bg-primary/10 text-primary"><Loader2 aria-hidden="true" className="size-5 animate-spin" /></span>
             <p role="status" className="text-sm font-medium text-foreground">Opening your movie…</p>
             <p className="mt-1 text-xs text-muted-foreground">Just a moment while the film comes together.</p>
           </div>
@@ -75,7 +75,7 @@ function PublicMovie({ token }: { token: string }) {
               </div>
             )}
 
-            <Button asChild variant="outline" size="lg" className="mt-7 rounded-xl bg-card">
+            <Button asChild variant="outline" size="lg" className="mt-7 rounded-[8px] bg-card">
               <Link href="/">Make a film of your year</Link>
             </Button>
             <p className="mt-4 text-xs text-muted-foreground">Made with YearWrapped</p>
