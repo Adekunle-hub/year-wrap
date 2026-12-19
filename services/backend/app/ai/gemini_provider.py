@@ -12,6 +12,7 @@ waiting on a request that will fail.
 
 import base64
 import json
+import logging
 import re
 import threading
 import time
@@ -27,6 +28,8 @@ from app.ai.prompts import (
     story_line_prompt,
 )
 from app.ai.types import AIProvider, FollowUpQuestion, MediaForAnalysis, MediaSuggestion, StoryContext
+
+logger = logging.getLogger(__name__)
 
 AUDIO_MIME = {".webm": "audio/webm", ".ogg": "audio/ogg", ".mp3": "audio/mp3", ".m4a": "audio/aac", ".wav": "audio/wav"}
 TRANSCRIBE_PROMPT = (
@@ -85,7 +88,7 @@ class GeminiProvider(AIProvider):
         self._model = model
         self._transcribe_model = transcribe_model
 
-    def _call(self, system_prompt: str, user_prompt: str, timeout: float = 30.0, json_schema: dict | None = None) -> str:
+    def _call(self, system_prompt: str, user_prompt: str, timeout: float = 30.0, json_schema: dict | None = None, model: str | None = None) -> str:
         generation_config: dict = {
             "responseMimeType": "application/json",
             "temperature": 0.7,
@@ -99,7 +102,7 @@ class GeminiProvider(AIProvider):
             "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
             "generationConfig": generation_config,
         }
-        data = _post(self._model, self._api_key, body, timeout)
+        data = _post(model or self._model, self._api_key, body, timeout)
         return data["candidates"][0]["content"]["parts"][0]["text"]
 
     def analyze_media(self, items: list[MediaForAnalysis], consent_granted: bool) -> list[MediaSuggestion]:
@@ -156,6 +159,8 @@ class GeminiProvider(AIProvider):
         return [FollowUpQuestion(**item) for item in parsed][:max_questions]
 
     def generate_storyboard_draft(self, context: StoryContext) -> dict:
+        from app.ai.awards import photo_facts
+
         context_json = json.dumps(
             {
                 "year": context.year,
@@ -164,11 +169,62 @@ class GeminiProvider(AIProvider):
                 "tone_hint": context.tone_hint,
                 "statistics": context.statistics,
                 "answers": context.answers,
+                "photo_facts": photo_facts(context.available_media),
                 "available_media": context.available_media,
             }
         )
-        raw = self._call(STORYBOARD_SYSTEM_PROMPT, build_storyboard_user_prompt(context_json))
-        # The schema is in the prompt rather than responseJsonSchema: Gemini rejects
-        # it there ("too many states": number bounds, list limits). The backend
-        # validates every rule afterwards anyway.
+        user_prompt = build_storyboard_user_prompt(context_json)
+        models = _storyboard_models(self._model)
+        last_error: Exception = RuntimeError("no storyboard model available")
+        for i, model in enumerate(models):
+            last = i == len(models) - 1
+            if not last and _is_skipped(model):
+                continue
+            try:
+                # The schema is in the prompt rather than responseJsonSchema: Gemini rejects
+                # it there ("too many states": number bounds, list limits). The backend
+                # validates every rule afterwards anyway.
+                raw = self._call(STORYBOARD_SYSTEM_PROMPT, user_prompt, timeout=40.0 if last else 25.0, model=model)
+                return _loads_lenient(raw)
+            except httpx.TimeoutException as exc:
+                _skip_for(model, SLOW_MODEL_SKIP_SECONDS)
+                last_error = exc
+                logger.warning("storyboard model %s timed out; trying the next one", model)
+            except Exception as exc:  # noqa: BLE001 — quota, 4xx/5xx, bad JSON: try the next model
+                last_error = exc
+                logger.warning("storyboard model %s failed (%s); trying the next one", model, str(exc)[:200])
+        raise last_error
+
+
+def _loads_lenient(raw: str) -> dict:
+    """JSON from a model, forgiving the slips lighter models make: a code
+    fence around it, or a comma before a closing bracket."""
+    try:
         return json.loads(raw)
+    except ValueError:
+        text = raw.strip()
+        if text.startswith("```"):
+            text = text.split("\n", 1)[-1].rsplit("```", 1)[0]
+        text = re.sub(r",(\s*[}\]])", r"\1", text)
+        return json.loads(text)
+
+
+# A model that just timed out is usually slow for a while: skip it for 10 minutes.
+SLOW_MODEL_SKIP_SECONDS = 600
+
+
+def _skip_for(model: str, seconds: float) -> None:
+    with _blocked_lock:
+        _blocked_until[model] = max(_blocked_until.get(model, 0), time.monotonic() + seconds)
+
+
+def _is_skipped(model: str) -> bool:
+    with _blocked_lock:
+        return _blocked_until.get(model, 0) > time.monotonic()
+
+
+def _storyboard_models(primary: str) -> list[str]:
+    from app.core.config import get_settings
+
+    listed = [m.strip() for m in get_settings().gemini_storyboard_models.split(",") if m.strip()]
+    return [primary] + [m for m in listed if m != primary] if primary not in listed else listed
