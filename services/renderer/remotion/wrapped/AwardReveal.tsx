@@ -8,6 +8,31 @@ import { ConfettiBurst, PopBackground } from "./pieces";
 const BADGE_AT = 26;
 
 /**
+ * Slowly turning sunburst behind the badge: 9-degree rays every 22 degrees
+ * around (50%, 38%). Drawn as SVG wedges rather than a repeating conic
+ * gradient, which rendering in the visitor's browser can't draw.
+ */
+const Rays: React.FC<{ color: string; rotation: number }> = ({ color, rotation }) => {
+  const { width, height } = useVideoConfig();
+  const cx = width / 2;
+  const cy = height * 0.38;
+  const r = Math.hypot(width, height);
+  const point = (deg: number) => {
+    const a = ((deg + rotation) * Math.PI) / 180; // 0deg points up, clockwise, as in CSS
+    return `${(cx + r * Math.sin(a)).toFixed(1)} ${(cy - r * Math.cos(a)).toFixed(1)}`;
+  };
+  const wedges: string[] = [];
+  for (let start = 0; start < 360; start += 22) {
+    wedges.push(`M${cx} ${cy}L${point(start)}L${point(Math.min(start + 9, 360))}Z`);
+  }
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ position: "absolute", inset: 0 }}>
+      <path d={wedges.join("")} fill={color} fillOpacity={0x55 / 255} />
+    </svg>
+  );
+};
+
+/**
  * "And the award goes to…": a build-up line, then a spinning medal badge
  * around one of the person's photos, the award title slamming in, and
  * confetti.
@@ -36,12 +61,9 @@ export const AwardReveal: React.FC<{
     <AbsoluteFill>
       <PopBackground p={p} seed={2} />
 
-      <AbsoluteFill
-        style={{
-          opacity: interpolate(badge, [0, 1], [0, 0.55]),
-          background: `repeating-conic-gradient(from ${frame * 1.2}deg at 50% 38%, ${p.accent}55 0deg 9deg, transparent 9deg 22deg)`,
-        }}
-      />
+      <AbsoluteFill style={{ opacity: interpolate(badge, [0, 1], [0, 0.55]) }}>
+        <Rays color={p.accent} rotation={frame * 1.2} />
+      </AbsoluteFill>
 
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", opacity: introOut }}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: `0 ${px(18)}px`, padding: `0 ${px(60)}px` }}>
