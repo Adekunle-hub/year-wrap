@@ -14,7 +14,7 @@ class LocalMediaDescriptor(BaseModel):
     size_bytes: int
     captured_at_local: datetime | None = None
     timezone_offset: int | None = None
-    date_source: Literal["exif_original", "other_uncertain", "unknown"] = "unknown"
+    date_source: Literal["exif_original", "filename", "file_modified", "other_uncertain", "unknown"] = "unknown"
     width: int | None = None
     height: int | None = None
     content_hash: str | None = Field(default=None, description="client-computed hash, for cheap exact-duplicate pre-filtering")
@@ -58,7 +58,7 @@ class MediaCompleteRequest(BaseModel):
     media_type: Literal["image", "video", "audio"]
     captured_at_local: datetime | None = None
     timezone_offset: int | None = None
-    date_source: Literal["exif_original", "other_uncertain", "unknown"] = "unknown"
+    date_source: Literal["exif_original", "filename", "file_modified", "other_uncertain", "unknown"] = "unknown"
     width: int | None = None
     height: int | None = None
     duration: float | None = None
