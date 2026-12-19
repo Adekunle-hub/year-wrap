@@ -14,10 +14,10 @@ export function ProgressDots({ total, current }: { total: number; current: numbe
       {Array.from({ length: total }).map((_, i) => (
         <span
           key={i}
-          className="h-1.5 rounded-full transition-all duration-300"
+          className="h-[3px] rounded-[1px] transition-all duration-300"
           style={{
             width: i === current ? 22 : 8,
-            background: i <= current ? "var(--primary)" : "var(--border)",
+            background: i <= current ? "currentColor" : "color-mix(in srgb, currentColor 25%, transparent)",
           }}
         />
       ))}
