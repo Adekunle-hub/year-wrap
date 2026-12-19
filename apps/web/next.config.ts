@@ -7,8 +7,20 @@ import type { NextConfig } from "next";
 // the Player.
 const repoRoot = path.join(__dirname, "..", "..");
 
+// Where /api/v1/* is forwarded (see lib/api-client.ts): the backend, e.g.
+// https://yearwrapped-api.onrender.com. Read when the site is built/started.
+const apiProxyTarget = (process.env.API_PROXY_TARGET ?? "http://localhost:8000").replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
   /* config options here */
+  experimental: {
+    // Forwarded /api/v1 requests may wait this long (default 30 s): Render's
+    // free backend takes about a minute to wake up after sleeping.
+    proxyTimeout: 120_000,
+  },
+  async rewrites() {
+    return [{ source: "/api/v1/:path*", destination: `${apiProxyTarget}/api/v1/:path*` }];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -16,6 +28,7 @@ const nextConfig: NextConfig = {
     resolveAlias: {
       remotion: "./node_modules/remotion",
       "@remotion/fonts": "./node_modules/@remotion/fonts",
+      "@remotion/media": "./node_modules/@remotion/media",
     },
     rules: {
       "*.css": {
