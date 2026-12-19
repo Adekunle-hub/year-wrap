@@ -21,13 +21,15 @@ def process_asset(asset_id: str) -> None:
     db = SessionLocal()
     try:
         asset = db.get(MediaAsset, uuid.UUID(asset_id))
-        if asset is None or asset.media_type != "image" or not storage.local_file_exists(asset.storage_path):
+        if asset is None or asset.media_type != "image":
             return
-        raw = storage.read_local_bytes(asset.storage_path)
+        raw = storage.read_bytes(asset.storage_path)
+        if raw is None:
+            return
 
         if not asset.thumbnail_path:
             thumb_path = asset.storage_path + ".thumb.jpg"
-            storage.write_local_bytes(thumb_path, processing.make_thumbnail(raw))
+            storage.write_bytes(thumb_path, processing.make_thumbnail(raw), "image/jpeg")
             asset.thumbnail_path = thumb_path
 
         asset.quality_score = analyze_quality(raw).score
@@ -48,9 +50,9 @@ def detect_duplicates_for_session(session_id: str) -> None:
         )
         candidates = []
         for asset in assets:
-            if not storage.local_file_exists(asset.storage_path):
+            raw = storage.read_bytes(asset.storage_path)
+            if raw is None:
                 continue
-            raw = storage.read_local_bytes(asset.storage_path)
             candidates.append(DuplicateCandidate(asset_id=str(asset.id), sha256=sha256_of(raw), phash=perceptual_hash(raw)))
 
         groups = group_duplicates(candidates)
