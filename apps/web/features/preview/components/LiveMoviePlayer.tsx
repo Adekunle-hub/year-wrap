@@ -8,6 +8,57 @@ import { api } from "@/lib/api-client";
 import { movieInputProps } from "@/lib/movieInputProps";
 import type { RenderMovieResponse } from "@/lib/types";
 
+/**
+ * Loads and decodes every picture the movie uses before it plays. The player only fetches a photo when its
+ * scene first appears, so on a slow connection the first scenes (and any late ones) showed up blank.
+ * Gives up waiting after a while, so a dead image can never block the movie for good.
+ */
+function usePreloadedImages(urls: string[]) {
+  const [state, setState] = useState({ key: "", loaded: 0 });
+  const key = urls.join("|");
+  const keep = useRef<HTMLImageElement[]>([]);
+
+  useEffect(() => {
+    if (!urls.length) return;
+    let cancelled = false;
+    let next = 0;
+    let loaded = 0;
+    const load = (url: string) =>
+      new Promise<void>((resolve) => {
+        const img = new Image();
+        keep.current.push(img); // hold on to it so the decoded picture stays in memory
+        const timer = setTimeout(resolve, 15000);
+        const done = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        img.onerror = done;
+        img.onload = () => void (img.decode ? img.decode().catch(() => undefined) : Promise.resolve()).then(done);
+        img.src = url;
+      });
+    const worker = async () => {
+      while (!cancelled && next < urls.length) {
+        await load(urls[next++]);
+        loaded += 1;
+        if (!cancelled) setState({ key, loaded });
+      }
+    };
+    void Promise.all(Array.from({ length: Math.min(6, urls.length) }, worker));
+    const giveUp = setTimeout(() => {
+      if (!cancelled) setState({ key, loaded: urls.length });
+    }, 45000);
+    return () => {
+      cancelled = true;
+      clearTimeout(giveUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const total = urls.length;
+  const loaded = state.key === key ? state.loaded : 0;
+  return { ready: total === 0 || loaded >= total, loaded, total };
+}
+
 const frameClass = "rounded-[28px] border border-border bg-[#17231e] p-2 shadow-[0_20px_60px_rgba(29,41,35,0.18)] sm:p-3";
 
 /**
@@ -51,6 +102,20 @@ export default function LiveMoviePlayer({ jobId }: { jobId: string }) {
     };
   }, [inputProps, onPlay, onPause, onEnded]);
 
+  const imageUrls = useMemo(() => {
+    if (!inputProps) return [];
+    const urls = new Set<string>();
+    for (const m of inputProps.media) {
+      if (m.mediaType !== "image") continue;
+      if (m.url) urls.add(m.url);
+      if (m.thumbnailUrl) urls.add(m.thumbnailUrl);
+    }
+    const cover = inputProps.storyboard.soundtrack?.imageUrl;
+    if (cover) urls.add(cover);
+    return Array.from(urls);
+  }, [inputProps]);
+  const preload = usePreloadedImages(imageUrls);
+
   if (failed) {
     return (
       <div className={frameClass}>
@@ -60,10 +125,17 @@ export default function LiveMoviePlayer({ jobId }: { jobId: string }) {
       </div>
     );
   }
-  if (!inputProps) {
+  if (!inputProps || !preload.ready) {
     return (
       <div className={frameClass}>
-        <div className="aspect-[9/16] w-full animate-pulse rounded-[20px] bg-white/10" />
+        <div className="flex aspect-[9/16] w-full animate-pulse flex-col items-center justify-center gap-1 rounded-[20px] bg-white/10 px-6 text-center text-xs text-white/70">
+          {inputProps && preload.total > 0 && (
+            <>
+              <span>Getting your photos ready…</span>
+              <span className="tabular-nums">{preload.loaded} of {preload.total}</span>
+            </>
+          )}
+        </div>
       </div>
     );
   }
