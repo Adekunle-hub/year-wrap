@@ -60,7 +60,7 @@ export function WallWhileYouWait() {
               You can watch your movie on this page right now. The video file to save and share takes a minute or two. Meanwhile, read what this year taught other people. We&apos;ll tell you the moment the file is ready.
             </DialogDescription>
           </DialogHeader>
-          <figure className="rounded-xl bg-muted/60 px-4 py-3">
+          <figure className="rounded-[8px] bg-muted/60 px-4 py-3">
             <blockquote className="line-clamp-4 text-sm leading-6 text-foreground">&ldquo;{note.message}&rdquo;</blockquote>
             <figcaption className="mt-1 text-xs text-muted-foreground">{note.first_name}</figcaption>
           </figure>
@@ -79,7 +79,7 @@ export function WallWhileYouWait() {
         <MessageSquareQuote aria-hidden="true" className="size-3.5 text-primary" />
         Explore the wall while you wait?
       </p>
-      <figure className="mt-2 rounded-xl bg-muted/60 px-3.5 py-3">
+      <figure className="mt-2 rounded-[8px] bg-muted/60 px-3.5 py-3">
         <blockquote className="line-clamp-3 text-sm leading-6 text-foreground">&ldquo;{note.message}&rdquo;</blockquote>
         <figcaption className="mt-1 text-[11px] text-muted-foreground">{note.first_name}</figcaption>
       </figure>
