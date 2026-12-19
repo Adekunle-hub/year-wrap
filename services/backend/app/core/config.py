@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     # Voice notes -> text. Free-tier quotas are per model (20 requests/day), so
     # transcription uses a different model from storyboards.
     gemini_transcribe_model: str = "gemini-3.5-flash-lite"
+    # Storyboards try these in order (comma-separated; GEMINI_MODEL first if it
+    # isn't listed). Each model has its own free daily quota, and their speed
+    # varies a lot from hour to hour; a slow or exhausted one is skipped for a while.
+    gemini_storyboard_models: str = "gemini-3.5-flash,gemini-flash-lite-latest,gemini-3.5-flash-lite"
     openai_api_key: str | None = None
     openai_model: str = "gpt-4o-mini"
 
