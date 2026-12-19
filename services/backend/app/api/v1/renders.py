@@ -15,6 +15,19 @@ from app.models.statistic import Statistic
 from app.models.storyboard import Storyboard as StoryboardModel
 from app.schemas.render import RenderCreate, RenderOut, RenderStatusOut
 
+
+
+def capture_for_movie(m) -> str | None:
+    """A photo's date as the movie shows it. A file name with only a date
+    (IMG-20260314-WA0012) is stored at noon: send just the day, so the movie
+    doesn't show a time nobody recorded."""
+    when = m.captured_at_local
+    if when is None:
+        return None
+    if m.date_source == "filename" and (when.hour, when.minute, when.second) == (12, 0, 0):
+        return when.date().isoformat()
+    return when.isoformat()
+
 router = APIRouter()
 settings = get_settings()
 
@@ -83,7 +96,7 @@ def _movie_inputs(db: DbSession, session_id: uuid.UUID, storyboard_row: Storyboa
             "download_url": storage.download_url_for(m.storage_path),
             # Small tiles (photo wall, month collages) use this instead of the full upload.
             "thumbnail_url": storage.download_url_for(m.thumbnail_path) if m.thumbnail_path else None,
-            "captured_at_local": m.captured_at_local.isoformat() if m.captured_at_local else None,
+            "captured_at_local": capture_for_movie(m),
         }
         for m in media_rows
     ]
