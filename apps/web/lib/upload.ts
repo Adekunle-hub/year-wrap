@@ -86,7 +86,7 @@ export function dateFromFilename(name: string): string | null {
 
 /** When a photo or video was taken: its camera data, else its file name, else
  *  the file's own date (only if it isn't simply the moment it was picked). */
-async function extractCaptureDate(file: File, readExif: boolean): Promise<CaptureDate> {
+export async function extractCaptureDate(file: File, readExif: boolean): Promise<CaptureDate> {
   if (readExif) {
     try {
       const exifr = (await import("exifr")).default;
