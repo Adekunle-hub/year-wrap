@@ -53,7 +53,7 @@ export function UploadStep({ files, allUploadsSettled, busy, onSelect, onRetry, 
           setIsDragging(false);
           if (event.dataTransfer.files.length) onSelect(event.dataTransfer.files);
         }}
-        className={`group relative overflow-hidden rounded-2xl border-2 border-dashed transition duration-200 ${isDragging ? "border-primary bg-primary/10 shadow-[0_0_0_5px_rgba(30,67,56,0.08)]" : "border-[#d5cfc3] bg-card hover:border-primary/45 hover:bg-white"}`}
+        className={`group relative overflow-hidden rounded-[10px] border-2 border-dashed transition duration-200 ${isDragging ? "border-primary bg-primary/10 shadow-[0_0_0_5px_rgba(30,67,56,0.08)]" : "border-[#d5cfc3] bg-card hover:border-primary/45 hover:bg-white"}`}
       >
         <Input
           id={inputId}
@@ -74,13 +74,13 @@ export function UploadStep({ files, allUploadsSettled, busy, onSelect, onRetry, 
           className="relative flex min-h-[250px] cursor-pointer flex-col items-center justify-center px-6 py-8 text-center sm:min-h-[285px] sm:py-10"
         >
           <span aria-hidden="true" className="relative mb-5 flex h-[72px] w-40 items-center justify-center">
-            <span className="absolute left-5 top-3 flex size-14 -rotate-12 items-center justify-center rounded-2xl border border-[#e6cdbd] bg-[#f3e5dc] text-[#9e674e] shadow-sm transition-transform duration-300 group-hover:-rotate-6">
+            <span className="absolute left-5 top-3 flex size-14 -rotate-12 items-center justify-center rounded-[10px] border border-[#e6cdbd] bg-[#f3e5dc] text-[#9e674e] shadow-sm transition-transform duration-300 group-hover:-rotate-6">
               <Camera className="size-5" strokeWidth={1.6} />
             </span>
-            <span className="absolute right-5 top-2 flex size-14 rotate-12 items-center justify-center rounded-2xl border border-[#d7e1d8] bg-[#e6eee6] text-[#547062] shadow-sm">
+            <span className="absolute right-5 top-2 flex size-14 rotate-12 items-center justify-center rounded-[10px] border border-[#d7e1d8] bg-[#e6eee6] text-[#547062] shadow-sm">
               <Film className="size-5" strokeWidth={1.6} />
             </span>
-            <span className="relative z-[1] flex size-14 items-center justify-center rounded-2xl border border-border bg-card text-primary shadow-md transition-transform duration-300 group-hover:-translate-y-1">
+            <span className="relative z-[1] flex size-14 items-center justify-center rounded-[10px] border border-border bg-card text-primary shadow-md transition-transform duration-300 group-hover:-translate-y-1">
               <Upload className="size-5" strokeWidth={1.8} />
             </span>
           </span>
@@ -156,7 +156,7 @@ export function UploadStep({ files, allUploadsSettled, busy, onSelect, onRetry, 
           ))}
           </ul>
           {failedCount > 0 && (
-            <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/5 px-3.5 py-2.5 text-xs leading-5 text-foreground">
+            <p role="alert" className="mt-3 flex items-start gap-2 rounded-[8px] border border-destructive/25 bg-destructive/5 px-3.5 py-2.5 text-xs leading-5 text-foreground">
               <AlertCircle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-destructive" />
               <span>
                 {failedCount === 1 ? "1 file didn't upload." : `${failedCount} files didn't upload.`} Tap Retry, or remove {failedCount === 1 ? "it" : "them"} with × and add {failedCount === 1 ? "it" : "them"} again. You can also continue without {failedCount === 1 ? "it" : "them"}.
@@ -167,7 +167,7 @@ export function UploadStep({ files, allUploadsSettled, busy, onSelect, onRetry, 
       )}
 
       <div className="mt-7 flex flex-col items-center gap-3">
-        <Button size="lg" onClick={onContinue} disabled={!allUploadsSettled || busy} className="w-full rounded-xl shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto sm:min-w-56">
+        <Button size="lg" onClick={onContinue} disabled={!allUploadsSettled || busy} className="w-full rounded-[8px] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto sm:min-w-56">
           {busy ? "Loading uploads…" : <>Continue{files.length > 0 && <> · <span className="tabular-nums">{files.length}</span></>}</>}
         </Button>
         {!files.length && <p className="text-xs text-muted-foreground">Choose at least one photo or video to continue.</p>}
