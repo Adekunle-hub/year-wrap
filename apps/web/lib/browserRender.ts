@@ -39,6 +39,24 @@ export function subscribeBrowserRender(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
+/*
+ * Output quality. The movie is laid out at 720x1280; computers draw it 1.5x
+ * (1080x1920) for sharp text and photos, phones keep 720p so the render
+ * doesn't crawl. The bitrate is as high as the file size allows: Supabase's
+ * free plan takes files up to 50 MB, so a long movie gets a lower rate.
+ */
+const MAX_FILE_BYTES = 44_000_000; // leaves room for the audio and container
+const MAX_VIDEO_BITRATE = 8_000_000;
+const MIN_VIDEO_BITRATE = 2_500_000;
+
+function outputQuality(durationSeconds: number): { scale: number; videoBitrate: number } {
+  const phone = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+  const scale = phone ? 1 : 1.5;
+  const fits = Math.floor((MAX_FILE_BYTES * 8) / Math.max(1, durationSeconds)) - 192_000;
+  const ceiling = phone ? 5_000_000 : MAX_VIDEO_BITRATE;
+  return { scale, videoBitrate: Math.max(MIN_VIDEO_BITRATE, Math.min(ceiling, fits)) };
+}
+
 const UNSUPPORTED =
   "This browser can't make the movie file. Open this page in an up-to-date Chrome, Edge or Firefox on a computer or Android phone, or Safari on iOS 26 or newer.";
 
@@ -62,10 +80,16 @@ async function run(jobId: string): Promise<void> {
   const inputProps = movieInputProps(movie);
   const sb = inputProps.storyboard;
 
-  const check = await canRenderMediaOnWeb({ container: "mp4", videoCodec: "h264", width: sb.width, height: sb.height });
-  if (!check.canRender) {
-    set({ jobId, phase: "failed", progress: 0, error: UNSUPPORTED });
-    return;
+  let quality = outputQuality(sb.durationFrames / sb.fps);
+  const canRender = (scale: number) =>
+    canRenderMediaOnWeb({ container: "mp4", videoCodec: "h264", width: Math.round(sb.width * scale), height: Math.round(sb.height * scale) });
+  if (!(await canRender(quality.scale)).canRender) {
+    // Some devices can't encode 1080p: fall back to the movie's own size.
+    if (quality.scale === 1 || !(await canRender(1)).canRender) {
+      set({ jobId, phase: "failed", progress: 0, error: UNSUPPORTED });
+      return;
+    }
+    quality = { scale: 1, videoBitrate: Math.min(quality.videoBitrate, 5_000_000) };
   }
 
   let reported = 0;
@@ -93,6 +117,9 @@ async function run(jobId: string): Promise<void> {
     inputProps,
     container: "mp4",
     videoCodec: "h264",
+    scale: quality.scale,
+    videoBitrate: quality.videoBitrate,
+    audioBitrate: 160_000,
     // Photos come from cloud storage: allow time for a slow phone connection.
     delayRenderTimeoutInMilliseconds: 90_000,
     onProgress: ({ progress }) => {
