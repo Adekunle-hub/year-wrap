@@ -33,9 +33,9 @@ export function ModeCard({ id, icon: Icon, title, description, loading, disabled
       disabled={disabled}
       aria-busy={loading}
       onClick={() => onSelect(id)}
-      className="group h-auto min-h-[88px] w-full justify-start rounded-2xl border-border bg-card px-4 py-4 text-left shadow-[0_1px_2px_rgba(29,41,35,0.03)] transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:bg-white hover:shadow-[0_10px_25px_rgba(29,41,35,0.07)] sm:px-5"
+      className="group h-auto min-h-[88px] w-full justify-start rounded-[10px] border-border bg-card px-4 py-4 text-left shadow-[0_1px_2px_rgba(29,41,35,0.03)] transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:bg-white hover:shadow-[0_10px_25px_rgba(29,41,35,0.07)] sm:px-5"
     >
-      <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${accents[id]}`}>
+      <span className={`flex size-11 shrink-0 items-center justify-center rounded-[8px] ${accents[id]}`}>
         <Icon aria-hidden="true" className="size-[18px]" strokeWidth={1.7} />
       </span>
       <span className="min-w-0 flex-1 whitespace-normal">
