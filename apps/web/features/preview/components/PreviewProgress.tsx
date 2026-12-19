@@ -11,7 +11,11 @@ import { WallWhileYouWait } from "./WallWhileYouWait";
 // The player and the movie's code only load once there's a render to show.
 const LiveMoviePlayer = dynamic(() => import("./LiveMoviePlayer"), {
   ssr: false,
-  loading: () => <div className="aspect-[9/16] w-full animate-pulse rounded-[20px] bg-white/10" />,
+  loading: () => (
+    <div className="rounded-[8px] border border-border bg-[#0d0f12] p-2 shadow-[0_20px_60px_rgba(29,41,35,0.18)] sm:p-3">
+      <div className="aspect-[9/16] w-full animate-pulse rounded-[20px] bg-white/10" />
+    </div>
+  ),
 });
 
 type PreviewProgressProps = {
@@ -47,7 +51,7 @@ export function PreviewProgress({ stage, statusText, renderStatus, progress, que
           </p>
 
           {stage === "rendering" && (
-            <div className="mt-7 max-w-md rounded-2xl border border-border bg-card p-4 sm:p-5">
+            <div className="mt-7 max-w-md rounded-[10px] border border-border bg-card p-4 sm:p-5">
               <div className="mb-3 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                   <Loader2 aria-hidden="true" className="size-4 animate-spin text-primary" strokeWidth={1.8} />
@@ -78,20 +82,18 @@ export function PreviewProgress({ stage, statusText, renderStatus, progress, que
               <Play aria-hidden="true" className="size-3.5" />
               Watch it now
             </p>
-            <div className="rounded-[28px] border border-border bg-[#17231e] p-2 shadow-[0_20px_60px_rgba(29,41,35,0.18)] sm:p-3">
-              <LiveMoviePlayer jobId={jobId} />
-            </div>
+            <LiveMoviePlayer jobId={jobId} />
           </div>
         ) : (
-        <div aria-hidden="true" className="relative mx-auto w-full max-w-sm overflow-hidden rounded-[28px] bg-[#18392f] p-5 shadow-[0_24px_65px_rgba(30,67,56,0.19)] sm:p-7">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_10%,rgba(232,187,118,0.28),transparent_36%)]" />
+        <div aria-hidden="true" className="relative mx-auto w-full max-w-sm overflow-hidden rounded-[8px] bg-[#0d0f12] p-5 shadow-[0_24px_65px_rgba(30,67,56,0.19)] sm:p-7">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_10%,rgba(255,255,255,0.1),transparent_36%)]" />
           <div className="relative mb-5 flex items-center justify-between text-white/60">
             <span className="caption-micro !text-[9px] !text-white/65">Your film</span>
             <Clapperboard className="size-4 text-[#e8bb76]" strokeWidth={1.6} />
           </div>
           <div className="relative grid grid-cols-3 gap-2">
             {(storyboard?.scenes.slice(0, 6) ?? Array.from({ length: 6 }, (_, index) => ({ id: `placeholder-${index}`, headline: "" }))).map((scene, index) => (
-              <div key={scene.id} className={`relative flex aspect-[4/3] items-end overflow-hidden rounded-lg border border-white/10 p-2 ${index % 3 === 0 ? "bg-[#a87259]" : index % 3 === 1 ? "bg-[#76816b]" : "bg-[#667783]"}`}>
+              <div key={scene.id} className={`relative flex aspect-[4/3] items-end overflow-hidden rounded-lg border border-white/10 p-2 ${index % 3 === 0 ? "bg-[#2b2f36]" : index % 3 === 1 ? "bg-[#3a3f47]" : "bg-[#1c1f24]"}`}>
                 <span className="absolute inset-0 bg-gradient-to-br from-white/15 via-transparent to-black/25" />
                 <span className="relative line-clamp-1 text-[9px] font-medium text-white/90">{scene.headline || "Your moment"}</span>
               </div>
@@ -106,7 +108,7 @@ export function PreviewProgress({ stage, statusText, renderStatus, progress, que
       </div>
 
       {storyboard && (
-        <Card className="mt-8 w-full rounded-2xl bg-card text-left shadow-sm">
+        <Card className="mt-8 w-full rounded-[10px] bg-card text-left shadow-sm">
           <CardContent className="p-5 sm:p-6">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
