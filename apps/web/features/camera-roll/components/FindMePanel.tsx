@@ -35,6 +35,7 @@ export function FindMePanel({ onUse }: { onUse: (files: File[]) => void }) {
   const [error, setError] = useState<string | null>(null);
   const [pool, setPool] = useState<FaceMatch[]>([]);
   const [chosen, setChosen] = useState<FaceMatch[]>([]);
+  const [uncertain, setUncertain] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const desktop = useSyncExternalStore(subscribePointer, () => window.matchMedia(finePointer).matches, () => false);
 
@@ -58,20 +59,30 @@ export function FindMePanel({ onUse }: { onUse: (files: File[]) => void }) {
       const refs = await referenceFaces(selfies);
       if (abort.signal.aborted) return setPhase("setup");
       setMessage("Looking for you…");
-      const { matches, eligible } = await findPerson(photos, refs, {
+      const { matches, maybes, eligible, scanned, withFaces } = await findPerson(photos, refs, {
         since: `${YEAR}-01-01`,
         signal: abort.signal,
         onProgress: setProgress,
       });
       if (abort.signal.aborted) return setPhase("setup");
+      if (!matches.length && maybes.length) {
+        // Nothing clearly matched, but a few faces were close: let the person confirm.
+        setUncertain(true);
+        setPool(maybes);
+        setChosen(maybes);
+        return setPhase("review");
+      }
       if (!matches.length) {
         setError(
           eligible === 0
             ? `None of these photos are from ${YEAR}. Pick photos taken this year.`
-            : "No photos with you in them were found. Try a clearer selfie, or pick more photos."
+            : withFaces === 0
+            ? `We checked ${scanned.toLocaleString()} photos and couldn't find a face in any of them. The faces may be too small, or the photos may be in a format this browser can't open. Try photos where you are closer to the camera.`
+            : `We found faces in ${withFaces.toLocaleString()} of ${scanned.toLocaleString()} photos, but none looked like your selfie. Try a clearer, front-facing selfie in good light, or add a second one.`
         );
         return setPhase("setup");
       }
+      setUncertain(false);
       setPool(matches);
       setChosen(pickSpread(matches, COUNT));
       setPhase("review");
@@ -238,9 +249,20 @@ export function FindMePanel({ onUse }: { onUse: (files: File[]) => void }) {
 
       {phase === "review" && (
         <div>
+          {uncertain && (
+            <p className="mb-3 rounded-[4px] bg-secondary px-3 py-2 text-sm">
+              We&apos;re not sure about these. They&apos;re the closest looks to your selfie. Remove any that aren&apos;t you.
+            </p>
+          )}
           <p className="mb-3 text-sm">
-            Found <span className="font-semibold tabular-nums">{pool.length}</span> {pool.length === 1 ? "photo" : "photos"} with you in {pool.length === 1 ? "it" : "them"}.
-            {" "}Here {chosen.length === 1 ? "is" : "are"} <span className="font-semibold tabular-nums">{chosen.length}</span> for your film. Remove any that aren&apos;t you.
+            {uncertain ? (
+              <>These {pool.length === 1 ? "is the 1 photo that looks" : <><span className="font-semibold tabular-nums">{pool.length}</span> photos look</>} closest to your selfie.</>
+            ) : (
+              <>
+                Found <span className="font-semibold tabular-nums">{pool.length}</span> {pool.length === 1 ? "photo" : "photos"} with you in {pool.length === 1 ? "it" : "them"}.{" "}
+                Here {chosen.length === 1 ? "is" : "are"} <span className="font-semibold tabular-nums">{chosen.length}</span> for your film. Remove any that aren&apos;t you.
+              </>
+            )}
           </p>
           {pool.length < 8 && <p className="mb-3 text-sm text-muted-foreground">That&apos;s not many. Adding more photos or a clearer selfie will find more.</p>}
           <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8">
