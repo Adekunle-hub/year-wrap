@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, resolveApiUrl } from "@/lib/api-client";
+import { getBrowserRender, startBrowserRender, subscribeBrowserRender } from "@/lib/browserRender";
 import { getWatchedRender, markRenderSeen, watchRender } from "@/lib/renderWatch";
 import type { RenderJobStatus, StoryboardResponse } from "@/lib/types";
 
@@ -21,6 +22,8 @@ export function useMoviePreview(sessionId: string) {
   const [queuedForSec, setQueuedForSec] = useState(0);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  /** This browser is making the movie file (MOVIE_RENDERER=browser). */
+  const [inBrowser, setInBrowser] = useState(false);
   const startedRef = useRef(false);
 
   useEffect(() => {
@@ -73,9 +76,16 @@ export function useMoviePreview(sessionId: string) {
       try {
         const status = await api.getRenderStatus(renderJobId);
         if (cancelled) return;
-        setRenderStatus(status.status);
+        if (status.made_in_browser && (status.status === "queued" || status.status === "processing")) {
+          // No render server: this page makes the file (carries on if they browse the site).
+          setInBrowser(true);
+          startBrowserRender(renderJobId);
+        }
+        const local = getBrowserRender(renderJobId);
+        const makingHere = local !== null && local.phase !== "failed" && status.status !== "completed";
+        setRenderStatus(makingHere ? "processing" : status.status);
         // Backend reports 0-1; the progress bar and label are 0-100.
-        setProgress(Math.round((status.progress ?? 0) * 100));
+        setProgress(Math.round(((makingHere && local ? local.progress : status.progress) ?? 0) * 100));
         if (status.status === "queued") {
           elapsed += 2;
           setQueuedForSec(elapsed);
@@ -98,9 +108,28 @@ export function useMoviePreview(sessionId: string) {
       }
     };
 
+    // Progress straight from this browser's render, between polls.
+    const unsubscribe = subscribeBrowserRender((local) => {
+      if (cancelled || local.jobId !== renderJobId) return;
+      if (local.phase === "failed") {
+        cancelled = true;
+        if (timer) clearTimeout(timer);
+        setErrorMessage(local.error ?? "Making the movie file stopped.");
+        setStage("failed");
+        return;
+      }
+      setRenderStatus("processing");
+      setProgress(Math.round(local.progress * 100));
+      if (local.phase === "done") {
+        if (timer) clearTimeout(timer);
+        void poll();
+      }
+    });
+
     void poll();
     return () => {
       cancelled = true;
+      unsubscribe();
       if (timer) clearTimeout(timer);
     };
   }, [renderJobId, stage]);
@@ -154,6 +183,7 @@ export function useMoviePreview(sessionId: string) {
     errorMessage,
     queuedForSec,
     queuedHintSeconds: QUEUED_HINT_SECONDS,
+    inBrowser,
     shareUrl,
     copied,
     retry,
