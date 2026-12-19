@@ -36,7 +36,7 @@ export function PreviewReady({ sessionId, downloadUrl, shareUrl, copied, onShare
       {downloadUrl ? (
         <MovieWithSoundtrack src={downloadUrl} soundtrack={soundtrack} ariaLabel="Your finished YearWrapped movie" />
       ) : (
-        <Card className="mt-8 w-full max-w-md rounded-2xl bg-card text-left shadow-sm">
+        <Card className="mt-8 w-full max-w-md rounded-[10px] bg-card text-left shadow-sm">
           <CardContent className="p-5">
             <p role="status" className="text-sm font-medium text-foreground">The movie rendered, but no download link was returned.</p>
           </CardContent>
@@ -45,7 +45,7 @@ export function PreviewReady({ sessionId, downloadUrl, shareUrl, copied, onShare
 
       <div className="mt-6 flex w-full max-w-md flex-col gap-3 sm:flex-row sm:justify-center">
         {shareUrl ? (
-          <Card className="min-w-0 flex-1 rounded-xl bg-card shadow-sm">
+          <Card className="min-w-0 flex-1 rounded-[8px] bg-card shadow-sm">
             <CardContent className="flex items-center gap-2 p-2 pl-4">
               <a href={shareUrl} className="min-w-0 flex-1 truncate rounded-sm text-left text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Share link: ${shareUrl}`}>
                 {shareUrl}
@@ -56,14 +56,14 @@ export function PreviewReady({ sessionId, downloadUrl, shareUrl, copied, onShare
             </CardContent>
           </Card>
         ) : (
-          <Button size="lg" onClick={onShare} className="rounded-xl shadow-sm transition-transform duration-200 hover:-translate-y-0.5">
+          <Button size="lg" onClick={onShare} className="rounded-[8px] shadow-sm transition-transform duration-200 hover:-translate-y-0.5">
             <Share2 aria-hidden="true" className="size-4" />
             Create a private share link
           </Button>
         )}
 
         {downloadUrl && (
-          <Button asChild variant="outline" size="lg" className="rounded-xl bg-card">
+          <Button asChild variant="outline" size="lg" className="rounded-[8px] bg-card">
             <a href={saveUrl(downloadUrl)} download="yearwrapped-movie.mp4">Save your movie</a>
           </Button>
         )}
