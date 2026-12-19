@@ -25,6 +25,7 @@ function MoviePreview({ sessionId }: { sessionId: string }) {
           progress={preview.progress}
           queuedForSec={preview.queuedForSec}
           queuedHintSeconds={preview.queuedHintSeconds}
+          inBrowser={preview.inBrowser}
           storyboard={preview.storyboard}
           jobId={preview.renderJobId}
         />
