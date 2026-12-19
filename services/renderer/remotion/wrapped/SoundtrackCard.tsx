@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Img, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import type { Soundtrack } from "../types";
-import { DISPLAY, SANS, SERIF, usePx, type Pop } from "./style";
+import { DISPLAY, SANS, SERIF, rgba, usePx, type Pop } from "./style";
 import { PopBackground, Rise } from "./pieces";
 
 /**
@@ -35,7 +35,7 @@ export const SoundtrackCard: React.FC<{ p: Pop; soundtrack: Soundtrack | null | 
             src={cover}
             style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scale(1.3)", filter: `blur(${px(40)}px) saturate(1.5) brightness(0.45)` }}
           />
-          <AbsoluteFill style={{ background: `linear-gradient(180deg, ${p.bg}aa 0%, transparent 40%, ${p.bg}ee 100%)` }} />
+          <AbsoluteFill style={{ background: `linear-gradient(180deg, ${rgba(p.bg, 0xaa / 255)} 0%, transparent 40%, ${rgba(p.bg, 0xee / 255)} 100%)` }} />
         </AbsoluteFill>
       ) : (
         <PopBackground p={p} seed={5} />
@@ -58,7 +58,8 @@ export const SoundtrackCard: React.FC<{ p: Pop; soundtrack: Soundtrack | null | 
             height: size * 0.92,
             marginLeft: -size / 2 + interpolate(vinyl, [0, 1], [size * 0.04, size * 0.42]),
             borderRadius: "50%",
-            background: `repeating-radial-gradient(circle at 50% 50%, #111 0 ${px(3)}px, #1d1d1d ${px(3)}px ${px(5)}px)`,
+            background: "#1d1d1d",
+            overflow: "hidden",
             boxShadow: `0 ${px(20)}px ${px(50)}px rgba(0,0,0,0.5)`,
             transform: `rotate(${frame * 6}deg)`,
             display: "flex",
@@ -66,8 +67,16 @@ export const SoundtrackCard: React.FC<{ p: Pop; soundtrack: Soundtrack | null | 
             justifyContent: "center",
           }}
         >
+          {/* Grooves: dark rings 3px wide every 5px, drawn as SVG (rendering in
+              the visitor's browser can't draw repeating gradients). */}
+          <svg width={size * 0.92} height={size * 0.92} style={{ position: "absolute", inset: 0 }}>
+            {Array.from({ length: Math.ceil((size * 0.46) / px(5)) }, (_, i) => (
+              <circle key={i} cx={size * 0.46} cy={size * 0.46} r={i * px(5) + px(1.5)} fill="none" stroke="#111" strokeWidth={px(3)} />
+            ))}
+          </svg>
           <div
             style={{
+              position: "relative",
               width: size * 0.34,
               height: size * 0.34,
               borderRadius: "50%",
