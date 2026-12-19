@@ -10,7 +10,6 @@ import logging
 from datetime import datetime, timezone
 
 from app.core.celery_app import celery_app
-from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.media import storage
 from app.models.session import Session as SessionModel
@@ -20,11 +19,7 @@ logger = logging.getLogger(__name__)
 
 @celery_app.task(name="cleanup.delete_session_storage")
 def delete_session_storage(session_id: str) -> None:
-    settings = get_settings()
-    if settings.storage_backend != "local":
-        logger.info("Non-local storage cleanup for session %s is UNVERIFIED — no s3 bucket exercised here", session_id)
-        return
-    storage.delete_local_prefix(session_id)
+    storage.delete_prefix(session_id)
 
 
 @celery_app.task(name="cleanup.purge_expired_sessions")
