@@ -7,26 +7,26 @@
   color-scheme: light;
 
   /* Semantic shadcn tokens. */
-  --background: #faf8f3;
-  --foreground: #1d2923;
-  --card: #fffefa;
-  --card-foreground: #1d2923;
-  --popover: #fffefa;
-  --popover-foreground: #1d2923;
-  --primary: #1e4338;
+  --background: #ffffff;
+  --foreground: #0d0f12;
+  --card: #ffffff;
+  --card-foreground: #0d0f12;
+  --popover: #ffffff;
+  --popover-foreground: #0d0f12;
+  --primary: #0d0f12;
   --primary-foreground: #ffffff;
-  --secondary: #f0ede5;
-  --secondary-foreground: #1d2923;
-  --muted: #f0ede5;
-  --muted-foreground: #696e67;
-  --accent: #f2e6d4;
-  --accent-foreground: #1d2923;
+  --secondary: #f6f4ee;
+  --secondary-foreground: #0d0f12;
+  --muted: #f6f4ee;
+  --muted-foreground: #666a70;
+  --accent: #f6f4ee;
+  --accent-foreground: #0d0f12;
   --destructive: #dc2626;
   --success: #059669;
-  --border: #e6e1d7;
-  --input: #d5cfc3;
-  --ring: #1e4338;
-  --radius: 0.75rem;
+  --border: #e4e1d9;
+  --input: #cfcbc0;
+  --ring: #0d0f12;
+  --radius: 0.5rem;
 
   --color-ink: #17231e;
   --color-ink-raised: #23352d;
@@ -44,7 +44,7 @@
   --color-danger: var(--destructive);
   --color-success: var(--success);
 
-  --font-sans: var(--font-manrope), Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: var(--font-cube-sans), "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: var(--font-sans);
   --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
   --font-handwritten: "Caveat", "Comic Sans MS", cursive;
@@ -205,8 +205,8 @@ select {
 .caption-micro {
   font-family: var(--font-sans);
   font-size: 0.68rem;
-  font-weight: 650;
-  letter-spacing: 0.12em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted-foreground);
 }
@@ -317,3 +317,49 @@ select {
 .song-part-range:focus-visible { outline: none; }
 .song-part-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 30%, transparent); }
 .song-part-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 30%, transparent); }
+
+/* ------------------------------------------------------------------ */
+/* Landing page: white, cream and ink, one grotesque, no accent colour. */
+/* Overriding the semantic tokens re-themes every shadcn component      */
+/* inside it without touching them.                                     */
+/* ------------------------------------------------------------------ */
+.theme-cube {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #0d0f12;
+  --card: #ffffff;
+  --card-foreground: #0d0f12;
+  --primary: #0d0f12;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f4ee;
+  --secondary-foreground: #0d0f12;
+  --muted: #f6f4ee;
+  --muted-foreground: #666a70;
+  --border: #e4e1d9;
+  --ring: #0d0f12;
+  background: #ffffff;
+  color: #0d0f12;
+  font-family: var(--font-cube-sans), "Inter Tight", system-ui, sans-serif;
+}
+.theme-cube .caption-micro {
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+@keyframes tape-scroll { to { transform: translateX(-50%); } }
+.tape-track { animation: tape-scroll 34s linear infinite; width: max-content; }
+
+.cube-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.12;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tape-track { animation: none; }
+}
