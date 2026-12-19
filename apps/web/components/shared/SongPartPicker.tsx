@@ -126,15 +126,15 @@ export function SongPartPicker({
   return (
     <div className="space-y-3">
       {playerFailed ? (
-        <a href={soundtrack.externalUrl ?? undefined} target="_blank" rel="noreferrer" className="block rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium text-foreground hover:bg-muted">
+        <a href={soundtrack.externalUrl ?? undefined} target="_blank" rel="noreferrer" className="block rounded-[8px] border border-border bg-card px-4 py-3 text-sm font-medium text-foreground hover:bg-muted">
           {soundtrack.title} · {soundtrack.artist} <span className="text-muted-foreground">on Spotify</span>
         </a>
       ) : (
-        <div ref={playerRef} className="min-h-20 overflow-hidden rounded-xl" />
+        <div ref={playerRef} className="min-h-20 overflow-hidden rounded-[8px]" />
       )}
 
       {songMs ? (
-        <div className="rounded-xl border border-border bg-background px-3.5 py-3">
+        <div className="rounded-[8px] border border-border bg-background px-3.5 py-3">
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-sm font-semibold text-foreground">Pick your part</p>
             <p className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
