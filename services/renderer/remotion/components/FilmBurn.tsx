@@ -1,5 +1,6 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, interpolate } from "remotion";
+import { Glow } from "../wrapped/pieces";
 import type { MediaForComposition } from "../types";
 import { MediaFrame } from "./MediaFrame";
 
@@ -19,14 +20,11 @@ export const FilmBurn: React.FC<{ media: MediaForComposition | undefined; durati
   return (
     <AbsoluteFill>
       <MediaFrame media={media} style={{ width: "100%", height: "100%" }} />
-      <AbsoluteFill
-        style={{
-          opacity: burnOpacity,
-          mixBlendMode: "screen",
-          background:
-            "radial-gradient(circle at 15% 20%, rgba(255,160,60,0.9), transparent 55%), radial-gradient(circle at 85% 80%, rgba(255,90,30,0.7), transparent 50%)",
-        }}
-      />
+      {/* One centred gradient per layer, for rendering in the visitor's browser (see Glow). */}
+      <AbsoluteFill style={{ overflow: "hidden" }}>
+        <Glow x={85} y={80} color="rgba(255,90,30,0.7)" reachPct={50} style={{ opacity: burnOpacity, mixBlendMode: "screen" }} />
+        <Glow x={15} y={20} color="rgba(255,160,60,0.9)" reachPct={55} style={{ opacity: burnOpacity, mixBlendMode: "screen" }} />
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };
