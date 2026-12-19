@@ -122,6 +122,7 @@ export const api = {
     category?: string | null;
     duration?: number | null;
     capturedAtLocal?: string | null;
+    dateSource?: "exif_original" | "filename" | "file_modified" | "unknown";
   }) =>
     request<MediaAssetResponse>("/media/complete", {
       method: "POST",
@@ -133,6 +134,7 @@ export const api = {
         category: input.category,
         duration: input.duration,
         captured_at_local: input.capturedAtLocal,
+        date_source: input.dateSource ?? "unknown",
       }),
     }),
 
