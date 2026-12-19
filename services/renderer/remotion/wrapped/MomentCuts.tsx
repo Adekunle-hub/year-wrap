@@ -5,6 +5,19 @@ import { MediaFrame } from "../components/MediaFrame";
 import { DISPLAY, SANS, SERIF, pad2, parseCapture, usePx, type Pop } from "./style";
 import { BlurredBackdrop, Flash, Rise } from "./pieces";
 
+// Photos with no date anywhere (no camera data, no date in the name): a
+// different line each, so a run of them doesn't repeat itself.
+const UNDATED_LINES = [
+  "Off the calendar, on the list",
+  "No date. Still counts.",
+  "Filed under: good times",
+  "Timeless, apparently",
+  "Somewhere in the year",
+  "The calendar missed this one",
+  "Date unknown, vibe certain",
+  "Proof it happened",
+];
+
 /**
  * The hero montage: fast cuts, one photo per beat. Each photo is thrown in
  * as a tilted print over a blurred copy of itself, with its capture date
@@ -134,7 +147,7 @@ const MomentCard: React.FC<{
       ) : (
         <div style={{ position: "absolute", left: 0, right: 0, top: px(1000), textAlign: "center" }}>
           <Rise delay={5}>
-            <div style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: px(56), color: p.text }}>A moment worth keeping</div>
+            <div style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: px(56), color: p.text }}>{UNDATED_LINES[index % UNDATED_LINES.length]}</div>
           </Rise>
         </div>
       )}
