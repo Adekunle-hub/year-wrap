@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Player } from "@remotion/player";
 import { YearWrappedMovie } from "@movie/compositions/YearWrappedMovie";
-import type { MediaForComposition, Storyboard } from "@movie/types";
-import { api, resolveApiUrl } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
+import { movieInputProps } from "@/lib/movieInputProps";
 import type { RenderMovieResponse } from "@/lib/types";
 
 /**
@@ -28,20 +28,7 @@ export default function LiveMoviePlayer({ jobId }: { jobId: string }) {
     return () => controller.abort();
   }, [jobId]);
 
-  const inputProps = useMemo(() => {
-    if (!movie) return null;
-    const ownAudioId = movie.storyboard.soundtrack?.audioAssetId;
-    const media: MediaForComposition[] = movie.media
-      .filter((m) => m.media_type !== "audio" || m.id === ownAudioId)
-      .map((m) => ({
-        id: m.id,
-        mediaType: m.media_type,
-        url: resolveApiUrl(m.download_url),
-        thumbnailUrl: m.thumbnail_url ? resolveApiUrl(m.thumbnail_url) : null,
-        capturedAt: m.captured_at_local,
-      }));
-    return { storyboard: movie.storyboard as unknown as Storyboard, media, statistics: movie.statistics, musicEnabled: false };
-  }, [movie]);
+  const inputProps = useMemo(() => (movie ? movieInputProps(movie) : null), [movie]);
 
   if (failed) {
     return (
