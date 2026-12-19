@@ -59,7 +59,7 @@ function Frame({ background, children, label }: { background: string; children: 
     <div
       role="img"
       aria-label={label}
-      className="@container relative aspect-[9/16] w-full overflow-hidden rounded-[22px] text-white shadow-[0_14px_50px_rgba(17,24,39,0.14)] ring-1 ring-black/5"
+      className="@container relative aspect-[9/16] w-full overflow-hidden rounded-[22px] text-white shadow-[0_24px_50px_-24px_rgba(13,15,18,0.6)] ring-1 ring-black/5 transition-transform duration-500 hover:-translate-y-2"
       style={{ background }}
     >
       {children}
@@ -268,13 +268,13 @@ export function SampleStoryboard() {
       id="example"
       aria-labelledby="storyboard-title"
       data-offscreen=""
-      className={`${movieDisplay.variable} ${movieSerif.variable} ${movieSans.variable} scroll-mt-6 border-t border-border bg-white`}
+      className={`${movieDisplay.variable} ${movieSerif.variable} ${movieSans.variable} scroll-mt-6 bg-[#f6f4ee]`}
     >
       <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="caption-micro mb-3">A sample film</p>
-          <h2 id="storyboard-title" className="text-balance text-3xl font-semibold tracking-[-0.04em] text-foreground sm:text-4xl">
-            Twenty seconds. <span className="font-serif font-medium italic tracking-[-0.06em] text-[#9a6048]">Your whole year.</span>
+          <p className="mb-5 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em]"><span aria-hidden="true">✦</span>Sample film</p>
+          <h2 id="storyboard-title" className="text-balance text-[clamp(2.4rem,5.4vw,4.6rem)] font-normal leading-[1.02] tracking-[-0.04em] text-foreground">
+            Twenty seconds. <span className="font-serif font-normal italic tracking-[-0.04em] text-[#0d0f12]/55">Your whole year.</span>
           </h2>
           <p className="mt-4 text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
             Fast cuts, the real dates from your photos, and your own words wherever you add them. These frames are from a made-up year. Yours uses your photos.
@@ -301,7 +301,7 @@ export function SampleStoryboard() {
         </ol>
 
         <div className="mt-10 flex flex-col items-center gap-3">
-          <Button asChild variant="outline" size="lg">
+          <Button asChild size="lg" className="h-11 rounded-[3px] px-5 text-[12px] font-bold uppercase tracking-[0.06em]">
             <a href="#choose">Choose how to begin</a>
           </Button>
           <p className="text-xs text-muted-foreground">About 20 to 35 seconds, vertical, ready to post.</p>
