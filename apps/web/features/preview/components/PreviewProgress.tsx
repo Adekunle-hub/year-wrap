@@ -24,9 +24,11 @@ type PreviewProgressProps = {
   storyboard: StoryboardResponse["storyboard"] | null;
   /** Once a render exists, the movie plays live in the page while the file is made. */
   jobId: string | null;
+  /** This browser makes the file, so the tab must stay open. */
+  inBrowser?: boolean;
 };
 
-export function PreviewProgress({ stage, statusText, renderStatus, progress, queuedForSec, queuedHintSeconds, storyboard, jobId }: PreviewProgressProps) {
+export function PreviewProgress({ stage, statusText, renderStatus, progress, queuedForSec, queuedHintSeconds, storyboard, jobId, inBrowser = false }: PreviewProgressProps) {
   const live = stage === "rendering" && jobId;
   return (
     <section aria-busy="true" className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center py-8 sm:py-12">
@@ -37,7 +39,9 @@ export function PreviewProgress({ stage, statusText, renderStatus, progress, que
             {stage === "working" ? statusText : "Your movie is ready to watch."}
           </h1>
           <p className="mt-4 max-w-md text-sm leading-6 text-muted-foreground">
-            {live
+            {live && inBrowser
+              ? "Press play: it's playing right here. Your browser is also making the video file you can save and share. Keep this tab open until it's done; you can still look around the site."
+              : live
               ? "Press play: it's playing right here. We're also making the video file you can save and share; that finishes in the background."
               : "Your chosen moments and optional story answers are being shaped into a short film."}
           </p>
@@ -55,11 +59,11 @@ export function PreviewProgress({ stage, statusText, renderStatus, progress, que
               </div>
               <progress aria-label="Movie render progress" max={100} value={progress} className="movie-progress h-2 w-full overflow-hidden rounded-full" />
               <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
-                <span>{renderStatus === "queued" ? "Waiting for the editor" : "Making the file"}</span>
+                <span>{inBrowser ? (progress >= 96 ? "Saving the file" : "Making the file in your browser") : renderStatus === "queued" ? "Waiting for the editor" : "Making the file"}</span>
                 <span className="font-mono tabular-nums">{Math.round(progress)}%</span>
               </div>
               <WallWhileYouWait />
-              {renderStatus === "queued" && queuedForSec >= queuedHintSeconds && (
+              {!inBrowser && renderStatus === "queued" && queuedForSec >= queuedHintSeconds && (
                 <p className="mt-4 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
                   The movie is waiting for the render worker. Keep this tab open and it will continue when the worker is ready.
                 </p>
