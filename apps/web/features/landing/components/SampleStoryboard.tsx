@@ -270,7 +270,7 @@ export function SampleStoryboard() {
       data-offscreen=""
       className={`${movieDisplay.variable} ${movieSerif.variable} ${movieSans.variable} scroll-mt-6 bg-[#f6f4ee]`}
     >
-      <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
+      <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
         <div className="mx-auto max-w-2xl text-center">
           <p className="mb-5 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em]"><span aria-hidden="true">✦</span>Sample film</p>
           <h2 id="storyboard-title" className="text-balance text-[clamp(2.4rem,5.4vw,4.6rem)] font-normal leading-[1.02] tracking-[-0.04em] text-foreground">
