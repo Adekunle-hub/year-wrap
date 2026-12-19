@@ -54,15 +54,13 @@ export function loadFaceModels(): Promise<FaceApi> {
 export const isImageFile = (file: File) =>
   (file.type.startsWith("image/") && file.type !== "image/gif") || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
 
-const isHeic = (file: File) => /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
-
 async function decode(file: File): Promise<ImageBitmap | null> {
   try {
     return await createImageBitmap(file);
   } catch {
-    if (!isHeic(file)) return null;
+    // Not openable as it is. iPhone HEIC photos are the usual reason, and they are sometimes named
+    // ".jpg", so try the conversion for any photo that can't be opened (it fails fast if it isn't HEIC).
   }
-  // iPhone HEIC photos: most browsers can't open them directly, so convert first.
   try {
     const { default: heic2any } = await import("heic2any");
     const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.7 });
@@ -95,14 +93,60 @@ async function facesIn(faceapi: FaceApi, canvas: HTMLCanvasElement) {
     .withFaceDescriptors();
 }
 
+/** A slower, more accurate detector (extra 5.6 MB), loaded only when the quick one finds nothing. */
+let ssdReady: Promise<void> | null = null;
+async function facesInThorough(faceapi: FaceApi, canvas: HTMLCanvasElement) {
+  ssdReady ??= faceapi.nets.ssdMobilenetv1.loadFromUri("/face-models");
+  await ssdReady;
+  return faceapi
+    .detectAllFaces(canvas, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.3 }))
+    .withFaceLandmarks(true)
+    .withFaceDescriptors();
+}
+
+function rotated(canvas: HTMLCanvasElement, quarterTurns: 1 | 3): HTMLCanvasElement {
+  const out = document.createElement("canvas");
+  out.width = canvas.height;
+  out.height = canvas.width;
+  const ctx = out.getContext("2d");
+  if (ctx) {
+    ctx.translate(out.width / 2, out.height / 2);
+    ctx.rotate((quarterTurns * Math.PI) / 2);
+    ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+  }
+  return out;
+}
+
+/**
+ * For the reference selfie: look at the photo upright and turned both ways, and keep the
+ * face the detector is most sure about (a sideways photo can give a weak, wrong "face" when
+ * it is turned the wrong way). If the quick detector finds nothing at all, use the accurate one.
+ */
+async function facesInSelfie(faceapi: FaceApi, canvas: HTMLCanvasElement) {
+  const turns = [canvas, rotated(canvas, 1), rotated(canvas, 3)];
+  type Found = Awaited<ReturnType<typeof facesIn>>;
+  const best = (lists: Found[]) => lists.flat().sort((a, b) => b.detection.score - a.detection.score);
+
+  const quick: Found[] = [];
+  for (const c of turns) quick.push(await facesIn(faceapi, c));
+  const fromQuick = best(quick);
+  if (fromQuick.length) return [fromQuick[0]];
+
+  const careful: Found[] = [];
+  for (const c of turns) careful.push(await facesInThorough(faceapi, c));
+  const fromCareful = best(careful);
+  return fromCareful.length ? [fromCareful[0]] : [];
+}
+
 /** The face in each reference photo (the biggest one, if several). Throws if a photo has none. */
 export async function referenceFaces(files: File[]): Promise<Float32Array[]> {
   const faceapi = await loadFaceModels();
   const out: Float32Array[] = [];
   for (const file of files) {
     const canvas = await toCanvas(file, 800);
-    const faces = canvas ? await facesIn(faceapi, canvas) : [];
-    if (!faces.length) throw new Error(`No face found in ${file.name || "that photo"}. Use a clear, well-lit photo of just you.`);
+    if (!canvas) throw new Error(`We couldn't open ${file.name || "that photo"}. Try a JPG or PNG photo.`);
+    const faces = await facesInSelfie(faceapi, canvas);
+    if (!faces.length) throw new Error(`No face found in ${file.name || "that photo"}. Use a clear, well-lit photo of just you, facing the camera.`);
     const biggest = faces.reduce((a, b) => (b.detection.box.area > a.detection.box.area ? b : a));
     out.push(biggest.descriptor);
   }
