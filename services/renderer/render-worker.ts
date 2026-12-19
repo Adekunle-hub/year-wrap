@@ -19,6 +19,7 @@
 import path from "node:path";
 import fs from "node:fs/promises";
 import os from "node:os";
+import http from "node:http";
 import { bundle } from "@remotion/bundler";
 import { makeCancelSignal, openBrowser, renderMedia, selectComposition } from "@remotion/renderer";
 import ffmpegPath from "@ffmpeg-installer/ffmpeg";
@@ -41,6 +42,10 @@ function renderTimeoutMs(frames: number): number {
 // How often an idle worker asks for a new movie: a new render starts within
 // a second instead of up to 4 (the check is one indexed query).
 const POLL_INTERVAL_MS = Number(process.env.WORKER_POLL_INTERVAL_MS ?? 1000);
+// How long Remotion waits for the page (and each delayRender, e.g. photos
+// loading from the backend) before giving up. Raise it when the backend is
+// far away or slow, such as a sleeping free-tier host.
+const DELAY_TIMEOUT_MS = Number(process.env.RENDER_DELAY_TIMEOUT_MS ?? 30_000);
 // Parallel Chrome tabs per render. Remotion's default is half the cores.
 const RENDER_CONCURRENCY = Number(process.env.RENDER_CONCURRENCY ?? Math.max(1, os.cpus().length));
 // "angle" draws on the GPU through Direct3D on Windows (~40% faster here than
@@ -181,8 +186,62 @@ async function inlineSoundtrackCover(storyboard: Record<string, unknown>, jobId:
   return { ...storyboard, soundtrack: { ...soundtrack, imageUrl } };
 }
 
+// What the status page reports (see startStatusServer).
+const status = {
+  startedAt: new Date().toISOString(),
+  currentJob: null as string | null,
+  jobsCompleted: 0,
+  jobsFailed: 0,
+  lastJobAt: null as string | null,
+  lastPollAt: null as string | null,
+  lastPollError: null as string | null,
+};
+
+/**
+ * A tiny web page, on only when PORT is set. Hosts such as Hugging Face
+ * Spaces expect every app to answer on a port, and visiting the page (or the
+ * backend pinging it) is what keeps a free Space from going to sleep. It shows
+ * no job details beyond ids, and never the backend's address or token.
+ */
+function startStatusServer(): void {
+  const port = Number(process.env.PORT);
+  if (!port) return;
+  http
+    .createServer((req, res) => {
+      const healthy = !status.lastPollError;
+      const body = {
+        service: "yearwrapped-render-worker",
+        healthy,
+        busy: status.currentJob !== null,
+        ...status,
+        uptimeSeconds: Math.round(process.uptime()),
+      };
+      if (req.url?.startsWith("/health")) {
+        res.writeHead(healthy ? 200 : 503, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(body));
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(
+        `<!doctype html><meta name=viewport content="width=device-width"><title>YearWrapped render worker</title>` +
+          `<body style="font:15px system-ui;max-width:560px;margin:40px auto;padding:0 16px">` +
+          `<h1 style="font-size:20px">YearWrapped render worker</h1>` +
+          `<p>${healthy ? "Running and connected to the backend." : "Running, but it can't reach the backend: " + escapeHtml(status.lastPollError ?? "")}</p>` +
+          `<p>${status.currentJob ? "Rendering a movie now." : "Waiting for the next movie."} ` +
+          `Movies made since start: ${status.jobsCompleted} (failed: ${status.jobsFailed}).</p>` +
+          `<p style="color:#666">Started ${status.startedAt}. Last movie: ${status.lastJobAt ?? "none yet"}.</p></body>`
+      );
+    })
+    .listen(port, "0.0.0.0", () => console.log(`[worker] status page on port ${port}`));
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
 async function processJob(jobId: string): Promise<void> {
   console.log(`[worker] claiming job ${jobId}`);
+  status.currentJob = jobId;
   const claimRes = await backendFetch(`/renders/${jobId}/claim?worker_id=${encodeURIComponent(WORKER_ID)}`, { method: "POST" });
   const claim = (await claimRes.json()) as ClaimResponse;
 
@@ -221,6 +280,7 @@ async function processJob(jobId: string): Promise<void> {
       id: "YearWrappedMovie",
       inputProps,
       puppeteerInstance: browser,
+      timeoutInMilliseconds: DELAY_TIMEOUT_MS,
     });
 
     await reportProgress(jobId, 0.2);
@@ -249,6 +309,7 @@ async function processJob(jobId: string): Promise<void> {
         codec: "h264",
         outputLocation: rawOutput,
         inputProps,
+        timeoutInMilliseconds: DELAY_TIMEOUT_MS,
         // Remotion calls this for nearly every frame: send at most one update
         // per whole percent (each one is a database write on the backend).
         onProgress: ({ progress }) => {
@@ -294,18 +355,32 @@ async function processJob(jobId: string): Promise<void> {
 
     await fs.rm(tmpDir, { recursive: true, force: true });
     console.log(`[worker] job ${jobId} completed`);
+    status.jobsCompleted++;
   } catch (err) {
+    status.jobsFailed++;
     const message = err instanceof Error ? err.message : String(err);
     console.error(`[worker] job ${jobId} failed:`, message);
     // A crashed or stuck Chrome would fail every later job: start fresh.
     await dropBrowser();
     await reportFailure(jobId, "render_failed", message);
+  } finally {
+    status.currentJob = null;
+    status.lastJobAt = new Date().toISOString();
   }
 }
 
 async function pollOnce(): Promise<boolean> {
-  const res = await backendFetch("/renders/queue/next");
-  const data = (await res.json()) as { job: { id: string } | null };
+  let data: { job: { id: string } | null };
+  try {
+    const res = await backendFetch("/renders/queue/next");
+    data = (await res.json()) as { job: { id: string } | null };
+    status.lastPollError = null;
+  } catch (err) {
+    status.lastPollError = err instanceof Error ? err.message : String(err);
+    throw err;
+  } finally {
+    status.lastPollAt = new Date().toISOString();
+  }
   if (!data.job) return false;
   await processJob(data.job.id);
   return true;
@@ -314,6 +389,7 @@ async function pollOnce(): Promise<boolean> {
 async function main() {
   const once = process.argv.includes("--once");
   console.log(`[worker] starting (mode: ${once ? "single job" : "continuous poll"}, backend: ${BACKEND_BASE_URL})`);
+  if (!once) startStatusServer();
 
   if (once) {
     const handled = await pollOnce();
