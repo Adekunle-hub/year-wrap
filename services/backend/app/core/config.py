@@ -37,15 +37,14 @@ class Settings(BaseSettings):
     session_cookie_name: str = "yw_session"
     session_max_age_seconds: int = 60 * 60 * 24 * 30
 
-    # Object storage: local disk by default (uploads/ dir, gitignored),
-    # matching apps/web's own local-mock pattern. A real deployment points
-    # this at S3-compatible or Supabase Storage — see docs in README.md.
-    storage_backend: Literal["local", "s3"] = "local"
+    # Where uploads and movies are kept (see app/media/storage.py): "local"
+    # disk by default; "supabase" for a private Supabase Storage bucket, needed
+    # on hosts that wipe their disk on restart (Render's free plan).
+    storage_backend: Literal["local", "supabase"] = "local"
     local_storage_dir: str = "./.data/storage"
-    s3_bucket: str | None = None
-    s3_endpoint_url: str | None = None
-    s3_access_key_id: str | None = None
-    s3_secret_access_key: str | None = None
+    supabase_url: str | None = None  # https://<project>.supabase.co
+    supabase_secret_key: str | None = None  # secret (sb_secret_...) or legacy service_role key; server only
+    supabase_bucket: str = "media"
 
     # AI provider — "mock" | "gemini" | "openai"; unset picks whichever key
     # is present, else mock (same pattern as apps/web's TS AI layer had).
@@ -71,6 +70,18 @@ class Settings(BaseSettings):
     # status callbacks, and vice versa.
     renderer_callback_base_url: str = "http://localhost:8000"
     renderer_internal_token: str = "dev-only-insecure-renderer-token"
+
+    # Where the render worker's status page lives when it runs on a host that
+    # sleeps when idle (a free Hugging Face Space). The backend visits it on
+    # startup, every few hours and whenever a movie is requested, which keeps
+    # the worker awake or wakes it. Leave unset when the worker always runs.
+    # Who makes the movie file: "browser" (the default) has the visitor's own
+    # browser render it with @remotion/web-renderer and upload the MP4, so no
+    # render server is needed; "worker" queues it for services/renderer.
+    movie_renderer: Literal["browser", "worker"] = "browser"
+    renderer_wake_url: str | None = None
+    # Hugging Face access token (read-only is enough) when that Space is private.
+    renderer_wake_token: str | None = None
 
     session_expiry_days: int = 7
 
