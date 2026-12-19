@@ -31,6 +31,21 @@ Rules you must follow exactly:
    (opening), "moment-cuts" (photo montage, about 40 frames per photo, photos in date order, dates
    are shown automatically), "year-numbers", "photo-mosaic", "quote-slam" (the user's own words),
    "award-reveal" and "finale" (closing).
+9. Plan 6 to 10 scenes: open with "title-slam", include "moment-cuts" when there are photos, and
+   always include an "award-reveal" scene right before the "finale".
+10. Always set `personalAward` (and use the same title/description on the award-reveal scene): a
+   witty, specific award that only THIS person could get, built from their real material: their
+   answers, emojis, genre, song, or `photo_facts` (busiest month, biggest day, night or early
+   photos, weekends, how many months, videos). Examples of the style: "March's Main Character"
+   (23 photos in March alone), "Night Owl Laureate" (14 photos after 10pm), "Plot Twist of the
+   Year" (left construction for tech). Never a generic award such as "CEO of Figuring Things
+   Out" or "Main Character of the Year". Write it like a friend's toast: playful and warm, with the
+   fact as the punchline ("14 photos after 10pm. The night shift saw everything."), not a dry
+   statistic ("Captured 4 photos in December").
+11. Every headline and caption must say something specific to this person (a date, a number from
+   photo_facts or statistics, their own words, their song, their emojis). Banned stock lines:
+   "The moment that mattered", "A moment worth keeping", "All of it counted", "That's a wrap",
+   "A look back at the year", "Your story is far from over", "Year in review".
 """
 
 
