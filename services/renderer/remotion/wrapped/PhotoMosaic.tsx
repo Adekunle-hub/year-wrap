@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import type { MediaForComposition } from "../types";
 import { MediaFrame } from "../components/MediaFrame";
-import { DISPLAY, SERIF, usePx, type Pop } from "./style";
+import { DISPLAY, SERIF, rgba, usePx, type Pop } from "./style";
 import { preferThumb } from "./MonthChapter";
 
 // The wall shows every photo; past this many tiles they get too small to read as photos.
@@ -75,7 +75,7 @@ export const PhotoMosaic: React.FC<{
         </div>
       </AbsoluteFill>
 
-      <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 50%, ${p.bg}55 0%, ${p.bg}dd 75%)` }} />
+      <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 50%, ${rgba(p.bg, 0x55 / 255)} 0%, ${rgba(p.bg, 0xdd / 255)} 75%)` }} />
 
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", textAlign: "center", padding: px(40) }}>
         {words.map((w, i) => {
