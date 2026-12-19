@@ -1,6 +1,6 @@
 "use client";
 
-import { api } from "./api-client";
+import { API_BASE_URL, api } from "./api-client";
 
 const MAX_PHOTO_MB = 15;
 const MAX_VIDEO_MB = 50;
@@ -16,7 +16,6 @@ const PHOTO_SKIP_BELOW_BYTES = 600 * 1024;
 // at the same moment freezes phones and starves every progress bar.
 const MAX_PARALLEL_UPLOADS = 3;
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 export interface UploadResult {
   assetId: string;
