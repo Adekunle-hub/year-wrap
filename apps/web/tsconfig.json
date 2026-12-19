@@ -40,6 +40,9 @@
       ],
       "@remotion/fonts": [
         "./node_modules/@remotion/fonts"
+      ],
+      "@remotion/media": [
+        "./node_modules/@remotion/media"
       ]
     }
   },
