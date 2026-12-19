@@ -45,7 +45,7 @@ export function ReviewStep({ assets, removedIds, favoriteIds, onToggleFavorite, 
       >
         {assets.length ? (
           <>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-border bg-card px-4 py-3">
               <p className="text-sm font-semibold text-foreground">Your movie, so far</p>
               <div className="flex items-center gap-2 text-xs">
                 <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">{assets.length - removedIds.size} kept</span>
@@ -72,7 +72,7 @@ export function ReviewStep({ assets, removedIds, favoriteIds, onToggleFavorite, 
                     aria-label={label}
                     aria-pressed={!removed}
                     onClick={() => onToggleRemoved(asset.id)}
-                    className="group relative aspect-[4/3] h-auto w-full overflow-hidden rounded-xl border border-border bg-secondary p-0 shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="group relative aspect-[4/3] h-auto w-full overflow-hidden rounded-[8px] border border-border bg-secondary p-0 shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
                     {/* The backend serves private session media directly; it is not available to Next's image optimizer. */}
                     {asset.media_type === "video" && !asset.thumbnail_path ? (
@@ -131,7 +131,7 @@ export function ReviewStep({ assets, removedIds, favoriteIds, onToggleFavorite, 
           />
         )}
 
-        <div className="mt-7 flex items-start gap-3 rounded-2xl border border-[#e8d8ca] bg-[#f4ece4] p-4 sm:p-5">
+        <div className="mt-7 flex items-start gap-3 rounded-[10px] border border-[#e8d8ca] bg-[#f4ece4] p-4 sm:p-5">
           <Checkbox
             id="ai-analysis-consent"
             checked={allowAiAnalysis}
@@ -145,7 +145,7 @@ export function ReviewStep({ assets, removedIds, favoriteIds, onToggleFavorite, 
         </div>
 
         <div className="mt-7 flex justify-center">
-          <Button type="submit" size="lg" disabled={busy} className="w-full rounded-xl shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto sm:min-w-56">
+          <Button type="submit" size="lg" disabled={busy} className="w-full rounded-[8px] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto sm:min-w-56">
             {busy ? "Saving review…" : "Continue"}
           </Button>
         </div>
