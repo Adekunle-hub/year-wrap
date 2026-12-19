@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session as DbSession
 from app.api.deps import get_session_or_404, owner_id_dependency
 from app.core.db import get_db
 from app.media import processing, storage
-from app.memory_engine.metadata import extract_image_metadata
+from app.memory_engine.metadata import date_from_filename, extract_image_metadata
 from app.models.consent import ConsentRecord
 from app.models.media import MediaAsset, MediaManifest
 from app.schemas.media import (
@@ -25,6 +25,9 @@ from app.schemas.media import (
     UploadUrlRequest,
     UploadUrlResponse,
 )
+
+# How sure each date source is (PRD section 11 "Date Accuracy").
+DATE_CONFIDENCE = {"exif_original": "high", "filename": "medium", "file_modified": "low", "other_uncertain": "low"}
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -174,6 +177,15 @@ def complete_upload(
     asset.height = body.height
     asset.duration = body.duration
     asset.processing_status = "uploaded"
+    asset.date_confidence = DATE_CONFIDENCE.get(asset.date_source, "none") if asset.captured_at_local else "none"
+    if asset.captured_at_local is None:
+        # No date from the browser: the file name may still carry one
+        # (WhatsApp photos, screenshots, phone videos have no camera data).
+        named = date_from_filename(asset.storage_path)
+        if named is not None:
+            asset.captured_at_local = named
+            asset.date_source = "filename"
+            asset.date_confidence = "medium"
     if body.category and not asset.category:
         asset.category = body.category
     # Photos/videos added for a story question (category set) were picked on
@@ -186,7 +198,8 @@ def complete_upload(
     raw = storage.read_bytes(asset.storage_path) if body.media_type == "image" else None
     if raw is not None:
         try:
-            if asset.date_source == "unknown":
+            if asset.date_source in ("unknown", "filename", "file_modified"):
+                # Camera data beats a name or file date (older clients sent none).
                 extracted = extract_image_metadata(raw)
                 if extracted.date_source == "exif_original":
                     asset.captured_at_local = extracted.captured_at_local
