@@ -49,15 +49,64 @@ async function compressPhoto(file: File): Promise<File> {
   });
 }
 
-async function extractCaptureDate(file: File): Promise<string | null> {
-  try {
-    const exifr = (await import("exifr")).default;
-    const data = await exifr.parse(file, ["DateTimeOriginal", "CreateDate"]);
-    const date: Date | undefined = data?.DateTimeOriginal ?? data?.CreateDate;
-    return date ? date.toISOString() : null;
-  } catch {
-    return null;
+export type DateSource = "exif_original" | "filename" | "file_modified" | "unknown";
+type CaptureDate = { capturedAtLocal: string | null; dateSource: DateSource };
+const NO_DATE: CaptureDate = { capturedAtLocal: null, dateSource: "unknown" };
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** "2026-03-14T15:30:12": the wall-clock time where it was taken, no timezone
+ *  (toISOString() would shift it to UTC and the movie would show the wrong hour). */
+function localIso(y: number, mo: number, d: number, h = 12, mi = 0, s = 0): string | null {
+  const date = new Date(y, mo - 1, d, h, mi, s);
+  // Rejects impossible dates (Feb 31) and anything outside 2000..tomorrow.
+  if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d) return null;
+  if (y < 2000 || date.getTime() > Date.now() + 86_400_000) return null;
+  return `${y}-${pad2(mo)}-${pad2(d)}T${pad2(h)}:${pad2(mi)}:${pad2(s)}`;
+}
+
+const fromDate = (date: Date) =>
+  localIso(date.getFullYear(), date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds());
+
+/**
+ * Dates phones and apps write into file names, e.g. IMG_20260314_153012,
+ * PXL_20260314_153012345, IMG-20260314-WA0012 (WhatsApp), "WhatsApp Image
+ * 2026-03-14 at 15.30.12", "Screenshot 2026-03-14 at 15.30.12",
+ * Screenshot_20260314-153012, signal-2026-03-14-15-30-12. Same rules as the
+ * backend's date_from_filename (app/memory_engine/metadata.py).
+ */
+export function dateFromFilename(name: string): string | null {
+  const match = name.match(
+    /(?:^|[^0-9])(20\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?:(?:[ _T-]|\s?at\s?)+([01]\d|2[0-3])[-_.:]?([0-5]\d)[-_.:]?([0-5]\d))?/i,
+  );
+  if (!match) return null;
+  const [, y, mo, d, h, mi, s] = match;
+  return h ? localIso(+y, +mo, +d, +h, +mi, +s) : localIso(+y, +mo, +d);
+}
+
+/** When a photo or video was taken: its camera data, else its file name, else
+ *  the file's own date (only if it isn't simply the moment it was picked). */
+async function extractCaptureDate(file: File, readExif: boolean): Promise<CaptureDate> {
+  if (readExif) {
+    try {
+      const exifr = (await import("exifr")).default;
+      const data = await exifr.parse(file, ["DateTimeOriginal", "CreateDate"]);
+      const date: Date | undefined = data?.DateTimeOriginal ?? data?.CreateDate;
+      const at = date instanceof Date && !Number.isNaN(date.getTime()) ? fromDate(date) : null;
+      if (at) return { capturedAtLocal: at, dateSource: "exif_original" };
+    } catch {
+      // No readable camera data: try the name and file date below.
+    }
   }
+  const named = dateFromFilename(file.name);
+  if (named) return { capturedAtLocal: named, dateSource: "filename" };
+  // Phones often stamp a picked file with the time it was picked: ignore
+  // anything from the last ten minutes.
+  if (file.lastModified && file.lastModified < Date.now() - 10 * 60_000) {
+    const at = fromDate(new Date(file.lastModified));
+    if (at) return { capturedAtLocal: at, dateSource: "file_modified" };
+  }
+  return NO_DATE;
 }
 
 function getVideoDuration(file: File): Promise<number> {
@@ -79,6 +128,7 @@ class UploadRejected extends Error {}
 interface PreparedMedia {
   file: File;
   capturedAtLocal: string | null;
+  dateSource: DateSource;
   duration: number | null;
 }
 
@@ -93,12 +143,12 @@ async function prepareMedia(
 ): Promise<PreparedMedia> {
   signal?.throwIfAborted();
   let processedFile = file;
-  let capturedAtLocal: string | null = null;
+  let captured: CaptureDate = NO_DATE;
   let duration: number | null = null;
 
   if (mediaType === "image") {
     // Read the date from the original: HEIC conversion drops EXIF.
-    capturedAtLocal = await extractCaptureDate(file);
+    captured = await extractCaptureDate(file, true);
     processedFile = await convertHeicIfNeeded(file);
     processedFile = await compressPhoto(processedFile);
     signal?.throwIfAborted();
@@ -107,6 +157,7 @@ async function prepareMedia(
     }
   } else if (mediaType === "video") {
     if (file.size > MAX_VIDEO_MB * 1024 * 1024) throw new UploadRejected(`Video is larger than ${MAX_VIDEO_MB}MB`);
+    captured = await extractCaptureDate(file, false);
     duration = await getVideoDuration(file);
     if (duration > MAX_VIDEO_SEC + 1) {
       throw new UploadRejected(`Video is longer than ${MAX_VIDEO_SEC}s — trim it first`);
@@ -120,12 +171,12 @@ async function prepareMedia(
       throw new UploadRejected(`Voice note is longer than ${MAX_VOICE_SEC}s`);
     }
   }
-  return { file: processedFile, capturedAtLocal, duration };
+  return { file: processedFile, capturedAtLocal: captured.capturedAtLocal, dateSource: captured.dateSource, duration };
 }
 
 async function sendMedia(
   sessionId: string,
-  { file: processedFile, capturedAtLocal, duration }: PreparedMedia,
+  { file: processedFile, capturedAtLocal, dateSource, duration }: PreparedMedia,
   mediaType: "image" | "video" | "audio",
   category: string | null,
   onProgress?: (pct: number) => void,
@@ -170,6 +221,7 @@ async function sendMedia(
     category,
     duration,
     capturedAtLocal,
+    dateSource,
   });
 
   return { assetId: asset_id, storagePath: storage_path };
