@@ -170,7 +170,7 @@ export function SoundtrackPicker({ sessionId }: { sessionId: string }) {
       </div>
 
       {soundtrack && !changing && (
-        <div className="space-y-2 rounded-2xl border border-primary/30 bg-primary/[0.04] p-2.5">
+        <div className="space-y-2 rounded-[10px] border border-primary/30 bg-primary/[0.04] p-2.5">
           {soundtrack.provider === "upload" ? (
             <OwnAudioPartPicker soundtrack={soundtrack} onChange={changePart} />
           ) : (
@@ -204,7 +204,7 @@ export function SoundtrackPicker({ sessionId }: { sessionId: string }) {
       {showSearch && <OwnAudioUpload sessionId={sessionId} onUploaded={choose} disabled={saving} />}
 
       {showSearch && enabled === false && (
-        <div className="flex items-start gap-3 rounded-xl border border-dashed border-border bg-background px-4 py-3 text-left">
+        <div className="flex items-start gap-3 rounded-[8px] border border-dashed border-border bg-background px-4 py-3 text-left">
           <Music2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <p className="text-xs leading-5 text-muted-foreground">
             Song search isn&apos;t available right now. Your movie will still be made.
@@ -233,7 +233,7 @@ export function SoundtrackPicker({ sessionId }: { sessionId: string }) {
               maxLength={100}
               disabled={enabled === null}
               aria-controls="soundtrack-results"
-              className="h-12 w-full rounded-xl border border-border bg-background pl-10 pr-10 text-[15px] text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+              className="h-12 w-full rounded-[8px] border border-border bg-background pl-10 pr-10 text-[15px] text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             />
             {results.kind === "loading" && (
               <Loader2 aria-hidden="true" className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
@@ -246,7 +246,7 @@ export function SoundtrackPicker({ sessionId }: { sessionId: string }) {
               <p className="px-1 text-xs text-muted-foreground">No songs found for “{query.trim()}”.</p>
             )}
             {results.kind === "results" && results.tracks.length > 0 && (
-              <ul aria-label="Spotify results" className="max-h-80 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-background">
+              <ul aria-label="Spotify results" className="max-h-80 divide-y divide-border overflow-y-auto rounded-[8px] border border-border bg-background">
                 {results.tracks.map((track) => (
                   <li key={track.trackId}>
                     <button
