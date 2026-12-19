@@ -47,7 +47,7 @@ export function AnswerInput({
   return (
     <div>
       <Tabs value={mode} onValueChange={(value) => (value === "text" ? switchToText() : switchToVoice())}>
-        <TabsList aria-label="Choose how to answer" className="mb-4 h-10 rounded-xl border border-border bg-secondary/80 p-1">
+        <TabsList aria-label="Choose how to answer" className="mb-4 h-10 rounded-[8px] border border-border bg-secondary/80 p-1">
           <TabsTrigger value="text" className="h-8 rounded-lg px-3"><Type aria-hidden="true" className="size-3.5" />Write it</TabsTrigger>
           <TabsTrigger value="voice" className="h-8 rounded-lg px-3"><Mic aria-hidden="true" className="size-3.5" />Say it</TabsTrigger>
         </TabsList>
@@ -62,13 +62,13 @@ export function AnswerInput({
               placeholder={placeholder}
               rows={4}
               maxLength={500}
-              className="min-h-32 resize-y rounded-xl border-border bg-background px-4 py-3.5 text-[15px] leading-6 placeholder:text-muted-foreground/75 focus-visible:ring-primary/20"
+              className="min-h-32 resize-y rounded-[8px] border-border bg-background px-4 py-3.5 text-[15px] leading-6 placeholder:text-muted-foreground/75 focus-visible:ring-primary/20"
             />
             <p className="mt-2 text-[11px] leading-5 text-muted-foreground">A few words are enough. You can leave this blank.</p>
           </div>
         </TabsContent>
         <TabsContent value="voice" className="mt-0">
-          <div className="relative flex min-h-48 flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl border border-[#e8d8ca] bg-[#f4ece4] px-6 py-8 text-center">
+          <div className="relative flex min-h-48 flex-col items-center justify-center gap-4 overflow-hidden rounded-[10px] border border-[#e8d8ca] bg-[#f4ece4] px-6 py-8 text-center">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(217,138,104,0.16),transparent_58%)]" />
             {recorder.audioBlob && audioUrl ? (
               <>
