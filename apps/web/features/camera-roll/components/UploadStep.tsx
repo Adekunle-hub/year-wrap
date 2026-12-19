@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { FlowShell } from "@/components/layout/FlowShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { CameraRollProgress } from "@/features/camera-roll/components/CameraRollProgress";
+import { FindMePanel } from "@/features/camera-roll/components/FindMePanel";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -92,6 +93,8 @@ export function UploadStep({ files, allUploadsSettled, busy, onSelect, onRetry, 
           </span>
         </Label>
       </div>
+
+      <FindMePanel onUse={onSelect} />
 
       {files.length > 0 && (
         <section className="mt-7" aria-labelledby="uploads-title">
