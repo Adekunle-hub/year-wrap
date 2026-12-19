@@ -112,7 +112,7 @@ export function WallClient({ initialName, sessionId }: WallClientProps) {
       <section className="mx-auto max-w-2xl text-center">
         <p className="caption-micro mb-3">The wall</p>
         <h1 className="font-display text-[clamp(1.9rem,6vw,3rem)] font-semibold leading-[1.05] tracking-tight text-foreground">
-          Notes for <span className="font-serif font-normal italic text-[#9a6048]">whoever&apos;s next.</span>
+          Notes for <span className="font-normal text-foreground/45">whoever&apos;s next.</span>
         </h1>
         <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
           Short words from people who looked back on their year. Read a few, then leave one for the next person.
@@ -122,11 +122,11 @@ export function WallClient({ initialName, sessionId }: WallClientProps) {
       <form
         onSubmit={submit}
         noValidate
-        className="mx-auto mt-9 w-full max-w-2xl rounded-2xl border border-border bg-card p-5 shadow-[0_10px_40px_rgba(17,24,39,0.06)] sm:p-6"
+        className="mx-auto mt-9 w-full max-w-2xl rounded-[10px] border border-border bg-card p-5 shadow-[0_10px_40px_rgba(17,24,39,0.06)] sm:p-6"
         aria-labelledby={`${messageId}-title`}
       >
         <h2 id={`${messageId}-title`} className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <PenLine aria-hidden="true" className="size-4 text-[#9a6048]" />
+          <PenLine aria-hidden="true" className="size-4 text-foreground" />
           Leave a note
         </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,11rem)_1fr]">
@@ -167,11 +167,11 @@ export function WallClient({ initialName, sessionId }: WallClientProps) {
             Only your first name and note are shown. Leave out links and contact details.
           </p>
           <div className="flex items-center justify-end gap-3">
-            <span id={`${messageId}-count`} className={cn("text-xs tabular-nums", remaining < 30 ? "text-[#9a6048]" : "text-muted-foreground")}>
+            <span id={`${messageId}-count`} className={cn("text-xs tabular-nums", remaining < 30 ? "text-foreground" : "text-muted-foreground")}>
               {remaining}
               <span className="sr-only"> characters left</span>
             </span>
-            <Button type="submit" disabled={posting} className="rounded-xl">
+            <Button type="submit" disabled={posting} className="rounded-[8px]">
               {posting && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
               Pin it to the wall
             </Button>
@@ -187,7 +187,7 @@ export function WallClient({ initialName, sessionId }: WallClientProps) {
         {loading && (
           <div className="columns-1 gap-4 sm:columns-2 lg:columns-3 xl:columns-4" aria-busy="true" aria-label="Loading notes">
             {Array.from({ length: 8 }, (_, i) => i).map((i) => (
-              <div key={i} style={{ backgroundColor: PAPER[i % PAPER.length] }} className="mb-4 break-inside-avoid animate-pulse rounded-2xl border border-border/70 p-5">
+              <div key={i} style={{ backgroundColor: PAPER[i % PAPER.length] }} className="mb-4 break-inside-avoid animate-pulse rounded-[10px] border border-border/70 p-5">
                 <div className="h-3 w-11/12 rounded bg-black/5" />
                 <div className="mt-2.5 h-3 w-4/5 rounded bg-black/5" />
                 <div className="mt-2.5 h-3 w-2/3 rounded bg-black/5" />
@@ -202,7 +202,7 @@ export function WallClient({ initialName, sessionId }: WallClientProps) {
         )}
 
         {!loading && !loadError && notes.length === 0 && (
-          <div className="mx-auto max-w-sm rounded-2xl border border-dashed border-border px-6 py-10 text-center">
+          <div className="mx-auto max-w-sm rounded-[10px] border border-dashed border-border px-6 py-10 text-center">
             <p className="font-serif text-xl italic text-foreground">The wall is empty.</p>
             <p className="mt-2 text-sm text-muted-foreground">Be the first to leave a note for someone else.</p>
           </div>
@@ -218,7 +218,7 @@ export function WallClient({ initialName, sessionId }: WallClientProps) {
 
         {nextBefore && !loading && (
           <div className="mt-6 flex justify-center">
-            <Button variant="outline" onClick={loadMore} disabled={loadingMore} className="rounded-xl">
+            <Button variant="outline" onClick={loadMore} disabled={loadingMore} className="rounded-[8px]">
               {loadingMore && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
               Show older notes
             </Button>
@@ -254,14 +254,14 @@ function WallNoteCard({ note, index, onGone }: { note: WallNote; index: number; 
     <li
       style={{ backgroundColor: PAPER[index % PAPER.length] }}
       className={cn(
-        "group mb-4 break-inside-avoid rounded-2xl border border-black/[0.06] p-5 shadow-[0_6px_24px_rgba(17,24,39,0.05)] transition-transform duration-200 hover:rotate-0 motion-reduce:transform-none",
+        "group mb-4 break-inside-avoid rounded-[10px] border border-black/[0.06] p-5 shadow-[0_6px_24px_rgba(17,24,39,0.05)] transition-transform duration-200 hover:rotate-0 motion-reduce:transform-none",
         TILT[index % TILT.length]
       )}
     >
       <p className="whitespace-pre-line text-[15px] leading-relaxed text-foreground">{note.message}</p>
       <div className="mt-4 flex items-end justify-between gap-3">
         <p className="min-w-0">
-          <span className="text-[12px] font-semibold text-[#9a6048]">{note.first_name}</span>
+          <span className="text-[12px] font-semibold text-foreground">{note.first_name}</span>
           {note.mine && <span className="ml-2 rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">You</span>}
           <span className="block text-xs text-muted-foreground">{timeAgo(note.created_at)}</span>
         </p>
