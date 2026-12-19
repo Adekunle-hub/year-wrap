@@ -64,7 +64,7 @@ export function UploadTile({
   };
 
   return (
-    <div role="group" aria-label={label} className="surface-chrome relative flex aspect-[4/5] flex-col overflow-hidden rounded-xl">
+    <div role="group" aria-label={label} className="surface-chrome relative flex aspect-[4/5] flex-col overflow-hidden rounded-[8px]">
       <Input
         id={inputId}
         ref={inputRef}
@@ -116,7 +116,7 @@ export function UploadTile({
           onClick={() => inputRef.current?.click()}
           className="group flex h-full w-full whitespace-normal flex-col items-center justify-center gap-2 rounded-none border border-dashed border-transparent bg-[#f7f3ec] px-3 text-center text-muted-foreground transition-colors hover:border-primary/20 hover:bg-[#f0ebe1] hover:text-foreground"
         >
-          <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card text-primary shadow-sm transition-transform duration-200 group-hover:-translate-y-0.5">
+          <span className="flex size-10 items-center justify-center rounded-[8px] border border-border bg-card text-primary shadow-sm transition-transform duration-200 group-hover:-translate-y-0.5">
             <ImagePlus aria-hidden="true" className="size-[18px]" strokeWidth={1.7} />
           </span>
           <span className="max-w-full break-words text-balance text-xs font-semibold leading-snug text-foreground">{label}</span>
