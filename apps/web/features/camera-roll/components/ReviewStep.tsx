@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Sparkles, Star, X } from "lucide-react";
+import { Check, Loader2, Sparkles, Star, X } from "lucide-react";
+import { memo } from "react";
 import { FlowShell } from "@/components/layout/FlowShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -19,45 +20,19 @@ type ReviewStepProps = {
   onToggleFavorite: (id: string) => void;
   allowAiAnalysis: boolean;
   busy: boolean;
+  /** Uploads carry on in the background while the person reviews. */
+  uploads: { total: number; done: number; failed: number; pending: number };
   onToggleRemoved: (id: string) => void;
   onBack: () => void;
   onAllowAiAnalysis: (allowed: boolean) => void;
   onContinue: () => void;
 };
 
-export function ReviewStep({ assets, removedIds, favoriteIds, onToggleFavorite, allowAiAnalysis, busy, onToggleRemoved, onBack, onAllowAiAnalysis, onContinue }: ReviewStepProps) {
+type ReviewGridProps = Pick<ReviewStepProps, "assets" | "removedIds" | "favoriteIds" | "onToggleRemoved" | "onToggleFavorite">;
+
+/** Memoised: with hundreds of photos it only redraws when the photos or choices change, not on every upload tick. */
+const ReviewGrid = memo(function ReviewGrid({ assets, removedIds, favoriteIds, onToggleRemoved, onToggleFavorite }: ReviewGridProps) {
   return (
-    <FlowShell contentClassName="max-w-4xl">
-      <PageHeader
-        eyebrow="Your camera roll"
-        title="Keep the moments that feel like you."
-        description={`Everything starts in. Tap a frame to leave it out. Star up to ${MAX_FAVORITES} favourites and they will always be featured in your movie.`}
-        action={<Button variant="outline" onClick={onBack}>Add more photos</Button>}
-      />
-
-      <CameraRollProgress currentStep={2} />
-
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onContinue();
-        }}
-      >
-        {assets.length ? (
-          <>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-border bg-card px-4 py-3">
-              <p className="text-sm font-semibold text-foreground">Your movie, so far</p>
-              <div className="flex items-center gap-2 text-xs">
-                <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">{assets.length - removedIds.size} kept</span>
-                {removedIds.size > 0 && <span className="rounded-full bg-secondary px-2.5 py-1 text-muted-foreground">{removedIds.size} set aside</span>}
-                {favoriteIds.size > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#fbeccb] px-2.5 py-1 font-medium text-[#8a5a12]">
-                    <Star aria-hidden="true" className="size-3 fill-current" />
-                    {favoriteIds.size}/{MAX_FAVORITES} favourites
-                  </span>
-                )}
-              </div>
-            </div>
             <ul aria-label="Review uploaded media" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {assets.map((asset, index) => {
               const removed = removedIds.has(asset.id);
@@ -121,7 +96,60 @@ export function ReviewStep({ assets, removedIds, favoriteIds, onToggleFavorite, 
               );
             })}
             </ul>
+  );
+});
+
+export function ReviewStep({ assets, removedIds, favoriteIds, onToggleFavorite, allowAiAnalysis, busy, uploads, onToggleRemoved, onBack, onAllowAiAnalysis, onContinue }: ReviewStepProps) {
+  return (
+    <FlowShell contentClassName="max-w-4xl">
+      <PageHeader
+        eyebrow="Your camera roll"
+        title="Keep the moments that feel like you."
+        description={`Everything starts in. Tap a frame to leave it out. Star up to ${MAX_FAVORITES} favourites and they will always be featured in your movie.`}
+        action={<Button variant="outline" onClick={onBack}>Add more photos</Button>}
+      />
+
+      <CameraRollProgress currentStep={2} />
+
+      {uploads.pending > 0 && (
+        <div role="status" className="mb-4 flex items-center gap-3 rounded-[8px] border border-border bg-card px-4 py-3 text-sm text-foreground">
+          <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin" />
+          <span>
+            Uploading your photos in the background: <span className="font-semibold tabular-nums">{uploads.done}</span> of <span className="tabular-nums">{uploads.total}</span> ready. Start choosing now, more appear as they finish.
+          </span>
+        </div>
+      )}
+      {uploads.pending === 0 && uploads.failed > 0 && (
+        <p role="alert" className="mb-4 rounded-[8px] border border-destructive/25 bg-destructive/5 px-4 py-3 text-xs leading-5 text-foreground">
+          {uploads.failed === 1 ? "1 photo didn't upload." : `${uploads.failed} photos didn't upload.`} Use Add more photos to retry {uploads.failed === 1 ? "it" : "them"}, or continue without.
+        </p>
+      )}
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onContinue();
+        }}
+      >
+        {assets.length ? (
+          <>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-border bg-card px-4 py-3">
+              <p className="text-sm font-semibold text-foreground">Your movie, so far</p>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">{assets.length - removedIds.size} kept</span>
+                {removedIds.size > 0 && <span className="rounded-full bg-secondary px-2.5 py-1 text-muted-foreground">{removedIds.size} set aside</span>}
+                {favoriteIds.size > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#fbeccb] px-2.5 py-1 font-medium text-[#8a5a12]">
+                    <Star aria-hidden="true" className="size-3 fill-current" />
+                    {favoriteIds.size}/{MAX_FAVORITES} favourites
+                  </span>
+                )}
+              </div>
+            </div>
+            <ReviewGrid assets={assets} removedIds={removedIds} favoriteIds={favoriteIds} onToggleRemoved={onToggleRemoved} onToggleFavorite={onToggleFavorite} />
           </>
+        ) : uploads.pending > 0 ? (
+          <p className="rounded-[8px] border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground">Getting your first photos ready…</p>
         ) : (
           <EmptyState
             title="No uploads to review yet"
@@ -145,8 +173,8 @@ export function ReviewStep({ assets, removedIds, favoriteIds, onToggleFavorite, 
         </div>
 
         <div className="mt-7 flex justify-center">
-          <Button type="submit" size="lg" disabled={busy} className="w-full rounded-[8px] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto sm:min-w-56">
-            {busy ? "Saving review…" : "Continue"}
+          <Button type="submit" size="lg" disabled={busy || uploads.pending > 0} className="w-full rounded-[8px] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto sm:min-w-56">
+            {busy ? "Saving review…" : uploads.pending > 0 ? `Uploading… ${uploads.done}/${uploads.total}` : "Continue"}
           </Button>
         </div>
       </form>
