@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api-client";
 import { uploadMediaWithRetry } from "@/lib/upload";
@@ -10,6 +10,8 @@ import type { MediaAssetResponse } from "@/lib/types";
 
 /** Matches the hero montage size when there are many photos (services/backend app/ai/fallback.py). */
 export const MAX_FAVORITES = 10;
+
+const MAX_THUMBS = 60;
 
 export type CameraRollPhase = "upload" | "review" | "finish";
 export type LocalFile = {
@@ -27,6 +29,7 @@ export type LocalFile = {
 
 export function useCameraRollFlow(sessionId: string, onFinish: () => void) {
   const previewUrlsRef = useRef(new Set<string>());
+  const thumbsMadeRef = useRef(0);
   // The original File per tile (for Retry) and the in-flight upload's abort handle (for Cancel).
   const sourceFilesRef = useRef(new Map<string, File>());
   const uploadsRef = useRef(new Map<string, AbortController>());
@@ -41,6 +44,18 @@ export function useCameraRollFlow(sessionId: string, onFinish: () => void) {
   const [name, setName] = useState("");
   const [theme, setTheme] = useState<ThemeId>("cinematic");
   const [busy, setBusy] = useState(false);
+  const phaseRef = useRef<CameraRollPhase>("upload");
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  const uploadsPending = files.some((file) => file.status === "queued" || file.status === "uploading");
+  const uploadTotals = {
+    total: files.length,
+    done: files.filter((file) => file.status === "done").length,
+    failed: files.filter((file) => file.status === "error").length,
+    pending: files.filter((file) => file.status === "queued" || file.status === "uploading").length,
+  };
 
   const allUploadsSettled = files.some((file) => file.status === "done") && files.every((file) => file.status === "done" || file.status === "error");
 
@@ -54,8 +69,28 @@ export function useCameraRollFlow(sessionId: string, onFinish: () => void) {
     };
   }, []);
 
-  const updateFile = (key: string, patch: Partial<LocalFile>) =>
-    setFiles((current) => current.map((entry) => (entry.key === key ? { ...entry, ...patch } : entry)));
+  // With hundreds of photos, every progress tick used to redraw every tile. Collect the changes and apply
+  // them together a couple of times a second, and skip pure progress ticks once the grid isn't on screen.
+  const patchesRef = useRef(new Map<string, Partial<LocalFile>>());
+  const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
+    },
+    []
+  );
+  const updateFile = (key: string, patch: Partial<LocalFile>) => {
+    const progressOnly = Object.keys(patch).every((k) => k === "progress");
+    if (progressOnly && phaseRef.current !== "upload") return;
+    patchesRef.current.set(key, { ...patchesRef.current.get(key), ...patch });
+    if (flushTimerRef.current) return;
+    flushTimerRef.current = setTimeout(() => {
+      flushTimerRef.current = null;
+      const batch = patchesRef.current;
+      patchesRef.current = new Map();
+      setFiles((current) => current.map((entry) => (batch.has(entry.key) ? { ...entry, ...batch.get(entry.key) } : entry)));
+    }, 400);
+  };
 
   const startUpload = (key: string, file: File) => {
     const controller = new AbortController();
@@ -135,6 +170,9 @@ export function useCameraRollFlow(sessionId: string, onFinish: () => void) {
     incoming.forEach(({ file, entry }) => {
       sourceFilesRef.current.set(entry.key, file);
       startUpload(entry.key, file);
+      // A tile preview costs memory: only the first few dozen get one, the rest show a plain tile.
+      if (thumbsMadeRef.current >= MAX_THUMBS) return;
+      thumbsMadeRef.current += 1;
       void makePreviewThumb(file).then((url) => {
         if (!url) return;
         if (!sourceFilesRef.current.has(entry.key)) {
@@ -162,8 +200,29 @@ export function useCameraRollFlow(sessionId: string, onFinish: () => void) {
     }
   };
 
+  // Uploads keep going after the person moves on to review: show each photo as it becomes ready.
+  useEffect(() => {
+    if (phase !== "review") return;
+    let stopped = false;
+    const refresh = async () => {
+      try {
+        const listed = await api.listMedia(sessionId);
+        if (stopped) return;
+        setAssets(listed.filter((asset) => !discardedAssetIdsRef.current.has(asset.id)));
+      } catch {
+        // Try again on the next tick.
+      }
+    };
+    const timer = uploadsPending ? setInterval(() => void refresh(), 2500) : null;
+    if (!uploadsPending) void refresh(); // one last look once everything has finished
+    return () => {
+      stopped = true;
+      if (timer) clearInterval(timer);
+    };
+  }, [phase, uploadsPending, sessionId]);
+
   /** Star or unstar. Capped: the movie features at most MAX_FAVORITES photos one at a time. */
-  const toggleFavorite = (assetId: string) => {
+  const toggleFavorite = useCallback((assetId: string) => {
     setFavoriteIds((current) => {
       const next = new Set(current);
       if (next.has(assetId)) next.delete(assetId);
@@ -174,27 +233,30 @@ export function useCameraRollFlow(sessionId: string, onFinish: () => void) {
       }
       return next;
     });
-  };
+  }, []);
 
-  const toggleRemoved = (assetId: string) => {
+  const toggleRemoved = useCallback((assetId: string) => {
     setRemovedIds((current) => {
       const next = new Set(current);
       if (next.has(assetId)) next.delete(assetId);
       else next.add(assetId);
       return next;
     });
-  };
+  }, []);
 
   const backToUpload = () => setPhase("upload");
 
   const confirmReview = async () => {
     setBusy(true);
     try {
-      const keptIds = assets.map((asset) => asset.id).filter((assetId) => !removedIds.has(assetId));
+      // Take a fresh list: photos may have finished uploading since the last refresh.
+      const current = (await api.listMedia(sessionId)).filter((asset) => !discardedAssetIdsRef.current.has(asset.id));
+      setAssets(current);
+      const keptIds = current.map((asset) => asset.id).filter((assetId) => !removedIds.has(assetId));
       const removed = Array.from(removedIds);
       const starred = keptIds.filter((assetId) => favoriteIds.has(assetId));
       const starredSet = new Set(starred);
-      const unstarred = assets.filter((asset) => asset.is_favorite && !starredSet.has(asset.id)).map((asset) => asset.id);
+      const unstarred = current.filter((asset) => asset.is_favorite && !starredSet.has(asset.id)).map((asset) => asset.id);
       // All at once instead of one after another (each was a full round trip).
       await Promise.all([
         keptIds.length > 0 ? api.setMediaApproval(sessionId, keptIds, "approved") : null,
@@ -238,6 +300,8 @@ export function useCameraRollFlow(sessionId: string, onFinish: () => void) {
     theme,
     busy,
     allUploadsSettled,
+    uploadsPending,
+    uploadTotals,
     selectFiles,
     retryFile,
     removeFile,
