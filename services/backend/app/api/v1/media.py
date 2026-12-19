@@ -2,9 +2,10 @@ import logging
 import mimetypes
 import uuid
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy.orm import Session as DbSession
 
 from app.api.deps import get_session_or_404, owner_id_dependency
@@ -95,12 +96,14 @@ async def local_upload(
     path: str = Query(...),
 ):
     """
-    Direct-PUT target for the local storage backend only (dev convenience —
-    a real deployment's upload_url points straight at S3/Supabase Storage,
-    bypassing this app entirely). Not ownership-checked beyond the
-    unguessable storage_path containing the session's uuid, matching the
-    original Next.js local-mock pattern's documented trust boundary.
+    Direct-PUT target for the local storage backend only. With Supabase the
+    browser uploads straight to Supabase (see storage.upload_url_for), so this
+    is switched off. Not ownership-checked beyond the unguessable
+    storage_path containing the session's uuid, matching the original
+    Next.js local-mock pattern's documented trust boundary.
     """
+    if storage.using_supabase():
+        raise HTTPException(status_code=404, detail="Uploads go to cloud storage")
     try:
         target = storage.local_write_path(path)
     except ValueError as exc:
@@ -120,6 +123,19 @@ def get_file(
     download: bool = Query(False),
     filename: str | None = Query(None, max_length=100),
 ):
+    if storage.using_supabase():
+        if not storage.is_safe_path(path):
+            raise HTTPException(status_code=404, detail="File not found")
+        name = None
+        if download:
+            name = "".join(c for c in (filename or path.rsplit("/", 1)[-1]) if c.isalnum() or c in "-_.") or "download"
+        try:
+            target = storage.signed_download_url(path, download_name=name)
+        except httpx.HTTPStatusError as exc:
+            raise HTTPException(status_code=404, detail="File not found") from exc
+        # The same file always gets the same link for an hour (and links last
+        # two), so browsers may reuse this redirect for half an hour.
+        return RedirectResponse(target, status_code=302, headers={"Cache-Control": "private, max-age=1800", "Vary": "Origin"})
     full = storage.local_path(path)
     if full is None or not full.is_file():
         raise HTTPException(status_code=404, detail="File not found")
@@ -127,7 +143,10 @@ def get_file(
     # it directly, and videos get range requests). Paths hold a fresh uuid and
     # are never rewritten, so the file can be cached for good.
     media_type = mimetypes.guess_type(full.name)[0] or "application/octet-stream"
-    headers = {"Cache-Control": "private, max-age=31536000, immutable"}
+    # Vary: Origin keeps the browser from reusing a copy cached by a plain
+    # <img> (no CORS headers) when the in-browser movie render asks for the
+    # same file in CORS mode, which would fail to load.
+    headers = {"Cache-Control": "private, max-age=31536000, immutable", "Vary": "Origin"}
     if download:
         # The website lives on another origin, where browsers ignore the
         # <a download> attribute: an attachment header is what makes a "Save"
@@ -164,8 +183,8 @@ def complete_upload(
     if asset.category and body.media_type in ("image", "video") and asset.approval_status == "pending_review":
         asset.approval_status = "approved"
 
-    if body.media_type == "image" and storage.local_file_exists(asset.storage_path):
-        raw = storage.read_local_bytes(asset.storage_path)
+    raw = storage.read_bytes(asset.storage_path) if body.media_type == "image" else None
+    if raw is not None:
         try:
             if asset.date_source == "unknown":
                 extracted = extract_image_metadata(raw)
@@ -180,7 +199,7 @@ def complete_upload(
             preview = processing.decode_preview(raw, max_side=960)  # lets JPEG decode at half size
             asset.quality_score = analyze_quality_image(preview).score
             thumb_path = asset.storage_path + ".thumb.jpg"
-            storage.write_local_bytes(thumb_path, processing.thumbnail_from_preview(preview))
+            storage.write_bytes(thumb_path, processing.thumbnail_from_preview(preview), "image/jpeg")
             asset.thumbnail_path = thumb_path
         except Exception:
             pass  # best-effort enrichment — never blocks the upload-complete call
