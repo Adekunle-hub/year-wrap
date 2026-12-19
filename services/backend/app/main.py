@@ -24,6 +24,9 @@ async def lifespan(_app: FastAPI):
     # (cv2 + numpy + Celery took ~0.5-1s to import there).
     import app.memory_engine.quality  # noqa: F401
     import app.tasks.render_tasks  # noqa: F401
+    from app.renderer_wake import start_keepalive
+
+    start_keepalive()  # no-op unless RENDERER_WAKE_URL is set
 
     yield
 
