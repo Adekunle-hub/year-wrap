@@ -153,6 +153,28 @@ export async function referenceFaces(files: File[]): Promise<Float32Array[]> {
   return out;
 }
 
+/**
+ * A copy of the photo held in memory (resized, as a JPEG). A scan can take minutes, and on phones the
+ * browser may stop letting the page read a picked photo after a while, which would make the upload fail
+ * later with "could not be read". Copying a matched photo right away avoids that. The date found in the
+ * original is kept as the copy's modified time, since re-saving drops the photo's own date.
+ */
+async function snapshot(file: File, date: string | null): Promise<File> {
+  try {
+    const canvas = await toCanvas(file, 2400);
+    if (!canvas) return file;
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
+    if (!blob) return file;
+    const when = date ? new Date(date).getTime() : file.lastModified;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", {
+      type: "image/jpeg",
+      lastModified: Number.isFinite(when) ? when : file.lastModified,
+    });
+  } catch {
+    return file;
+  }
+}
+
 export type FaceMatch = { file: File; date: string | null; distance: number };
 export type ScanResult = {
   matches: FaceMatch[];
@@ -222,8 +244,12 @@ export async function findPerson(
         closest = closest === null ? best : Math.min(closest, best);
         console.debug(`[find me] ${item.file.name}: ${faces.length} face(s), closest distance ${best.toFixed(2)}`);
       }
-      if (best <= MATCH_DISTANCE) matches.push({ file: item.file, date: item.date, distance: best });
-      else if (best <= MAYBE_DISTANCE) near.push({ file: item.file, date: item.date, distance: best });
+      if (best <= MATCH_DISTANCE) matches.push({ file: await snapshot(item.file, item.date), date: item.date, distance: best });
+      else if (best <= MAYBE_DISTANCE && (near.length < MAX_MAYBES * 2 || best < near[near.length - 1].distance)) {
+        near.push({ file: await snapshot(item.file, item.date), date: item.date, distance: best });
+        near.sort((a, b) => a.distance - b.distance);
+        if (near.length > MAX_MAYBES * 2) near.length = MAX_MAYBES * 2;
+      }
     }
     scanned++;
     opts.onProgress?.({ phase: "faces", scanned, total: order.length, found: matches.length });
