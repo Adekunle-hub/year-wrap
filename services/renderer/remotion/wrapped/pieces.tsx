@@ -1,7 +1,36 @@
 import React from "react";
 import { AbsoluteFill, Img, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import type { MediaForComposition } from "../types";
-import { DISPLAY, usePx, type Pop } from "./style";
+import { DISPLAY, rgba, usePx, type Pop } from "./style";
+
+/**
+ * The same as `radial-gradient(circle at ${x}% ${y}%, ${color} 0%, transparent ${reachPct}%)`
+ * over the whole frame, drawn as a layer centred on the glow. Rendering in
+ * the visitor's browser (@remotion/web-renderer) only draws radial gradients
+ * centred on their element, so an off-centre one would be dropped.
+ */
+export const Glow: React.FC<{ x: number; y: number; color: string; reachPct: number; style?: React.CSSProperties }> = ({ x, y, color, reachPct, style }) => {
+  const { width, height } = useVideoConfig();
+  const cx = (x / 100) * width;
+  const cy = (y / 100) * height;
+  // CSS's default size: the distance to the frame's farthest corner.
+  const reach = Math.max(Math.hypot(cx, cy), Math.hypot(width - cx, cy), Math.hypot(cx, height - cy), Math.hypot(width - cx, height - cy));
+  // A square whose own farthest corner is `reach` away from its centre.
+  const side = reach * Math.SQRT2;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: cx - side / 2,
+        top: cy - side / 2,
+        width: side,
+        height: side,
+        background: `radial-gradient(circle, ${color} 0%, transparent ${reachPct}%)`,
+        ...style,
+      }}
+    />
+  );
+};
 
 /** Dark gradient with two slow-drifting colour glows. */
 export const PopBackground: React.FC<{ p: Pop; seed?: number; intensity?: number }> = ({ p, seed = 0, intensity = 1 }) => {
@@ -11,14 +40,16 @@ export const PopBackground: React.FC<{ p: Pop; seed?: number; intensity?: number
   const y1 = 22 + Math.cos(t * 0.5) * 12;
   const x2 = 72 + Math.cos(t * 0.6) * 18;
   const y2 = 78 + Math.sin(t * 0.8) * 12;
-  const a1 = Math.round(0x50 * intensity).toString(16).padStart(2, "0");
-  const a2 = Math.round(0x40 * intensity).toString(16).padStart(2, "0");
+  const a1 = Math.round(0x50 * intensity) / 255;
+  const a2 = Math.round(0x40 * intensity) / 255;
+  // One gradient per layer: rendering in the visitor's browser
+  // (@remotion/web-renderer) draws only one background gradient per element,
+  // and only centred radial ones (see Glow).
   return (
-    <AbsoluteFill
-      style={{
-        background: `radial-gradient(circle at ${x1}% ${y1}%, ${p.accent}${a1} 0%, transparent 48%), radial-gradient(circle at ${x2}% ${y2}%, ${p.accent2}${a2} 0%, transparent 52%), linear-gradient(165deg, ${p.bg} 0%, ${p.bg2} 100%)`,
-      }}
-    />
+    <AbsoluteFill style={{ background: `linear-gradient(165deg, ${p.bg} 0%, ${p.bg2} 100%)`, overflow: "hidden" }}>
+      <Glow x={x2} y={y2} color={rgba(p.accent2, a2)} reachPct={52} />
+      <Glow x={x1} y={y1} color={rgba(p.accent, a1)} reachPct={48} />
+    </AbsoluteFill>
   );
 };
 
@@ -44,7 +75,7 @@ export const BlurredBackdrop: React.FC<{ media: MediaForComposition | undefined;
           filter: `blur(${px(9)}px) saturate(1.4) brightness(${dim})`,
         }}
       />
-      <AbsoluteFill style={{ background: `linear-gradient(180deg, ${p.bg}99 0%, transparent 35%, transparent 65%, ${p.bg}cc 100%)` }} />
+      <AbsoluteFill style={{ background: `linear-gradient(180deg, ${rgba(p.bg, 0x99 / 255)} 0%, transparent 35%, transparent 65%, ${rgba(p.bg, 0xcc / 255)} 100%)` }} />
     </AbsoluteFill>
   );
 };
