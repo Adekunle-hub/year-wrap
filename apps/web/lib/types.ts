@@ -75,6 +75,8 @@ export interface RenderStatusResponse {
   started_at: string | null;
   completed_at: string | null;
   download_url: string | null;
+  /** The movie file is made in this browser (the page renders and uploads it), not by a render server. */
+  made_in_browser?: boolean;
 }
 
 export interface StatisticOut {
