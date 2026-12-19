@@ -17,6 +17,10 @@ const nextConfig: NextConfig = {
     // Forwarded /api/v1 requests may wait this long (default 30 s): Render's
     // free backend takes about a minute to wake up after sleeping.
     proxyTimeout: 120_000,
+    // Forwarded uploads are cut at 10 MB by default. With local storage the
+    // finished movie (up to ~45 MB, lib/browserRender.ts) is uploaded through
+    // /api/v1; on the live site uploads go straight to Supabase instead.
+    proxyClientMaxBodySize: "60mb",
   },
   async rewrites() {
     return [{ source: "/api/v1/:path*", destination: `${apiProxyTarget}/api/v1/:path*` }];
