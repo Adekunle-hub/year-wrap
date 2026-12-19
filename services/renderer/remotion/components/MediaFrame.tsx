@@ -1,5 +1,6 @@
 import React from "react";
-import { Img, OffthreadVideo } from "remotion";
+import { Img } from "remotion";
+import { Video } from "@remotion/media";
 import type { MediaForComposition } from "../types";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -46,7 +47,7 @@ export const MediaFrame: React.FC<{
 
   return (
     <div style={{ position: "relative", overflow: "hidden", boxSizing: "border-box", containerType: "size", ...frameStyle }}>
-      {media.mediaType === "video" ? <OffthreadVideo src={media.url} style={mediaStyle} muted /> : <Img src={media.url} style={mediaStyle} />}
+      {media.mediaType === "video" ? <Video src={media.url} style={mediaStyle} muted /> : <Img src={media.url} style={mediaStyle} />}
       {dateLabel && (
         <div
           style={{
