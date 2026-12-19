@@ -38,7 +38,7 @@ export function FinishStep({ sessionId, name, theme, busy, onNameChange, onTheme
           onFinish();
         }}
       >
-        <Card className="overflow-hidden rounded-2xl bg-card shadow-[0_12px_36px_rgba(35,43,35,0.05)]">
+        <Card className="overflow-hidden rounded-[10px] bg-card shadow-[0_12px_36px_rgba(35,43,35,0.05)]">
           <CardContent className="space-y-7 p-5 sm:p-8">
             <div className="space-y-2">
               <Label htmlFor="camera-roll-name" className="text-sm font-semibold text-foreground">
@@ -51,7 +51,7 @@ export function FinishStep({ sessionId, name, theme, busy, onNameChange, onTheme
                 onChange={(event) => onNameChange(event.target.value)}
                 placeholder="e.g. Alex"
                 maxLength={60}
-                className="mt-2 h-12 rounded-xl bg-background px-4"
+                className="mt-2 h-12 rounded-[8px] bg-background px-4"
               />
             </div>
 
@@ -67,7 +67,7 @@ export function FinishStep({ sessionId, name, theme, busy, onNameChange, onTheme
         </Card>
 
         <div className="mt-6 flex justify-center">
-          <Button type="submit" size="lg" disabled={busy} className="w-full rounded-xl shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto sm:min-w-56">
+          <Button type="submit" size="lg" disabled={busy} className="w-full rounded-[8px] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto sm:min-w-56">
             {busy ? "Starting your movie…" : "Create My Movie"}
           </Button>
         </div>
