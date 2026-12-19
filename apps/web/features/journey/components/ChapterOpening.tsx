@@ -110,7 +110,7 @@ export function ChapterOpening({ sessionId, onDone, onBack }: { sessionId: strin
                 <Label
                   key={genreOption}
                   htmlFor={id}
-                  className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm transition-[border-color,background-color,box-shadow] duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+                  className={`flex cursor-pointer items-center gap-3 rounded-[8px] border px-3.5 py-3 text-sm transition-[border-color,background-color,box-shadow] duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
                     selected ? "border-primary bg-primary/[0.06] text-foreground shadow-[0_0_0_1px_var(--primary)]" : "border-border bg-background hover:border-primary/30 hover:bg-card"
                   }`}
                 >
@@ -125,7 +125,7 @@ export function ChapterOpening({ sessionId, onDone, onBack }: { sessionId: strin
           </RadioGroup>
 
           <div
-            className={`mt-2 flex items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-[border-color,background-color,box-shadow] duration-200 focus-within:ring-2 focus-within:ring-ring ${
+            className={`mt-2 flex items-center gap-3 rounded-[8px] border px-3.5 py-2.5 transition-[border-color,background-color,box-shadow] duration-200 focus-within:ring-2 focus-within:ring-ring ${
               ownGenre ? "border-primary bg-primary/[0.06] shadow-[0_0_0_1px_var(--primary)]" : "border-border bg-background"
             }`}
           >
