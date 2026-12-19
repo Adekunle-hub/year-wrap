@@ -104,6 +104,10 @@ const SCATTER: Spot[] = [
   { x: 33, y: 86, w: 74, f: 1, d: 0.5, m: null },
 ];
 
+/** The pictures stay stacked until the page has scrolled this far (0.0625 of the hero's
+ *  scroll length = about 15% of the screen height); then they spread out. */
+const HOLD = 0.0625;
+
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const easeOut = (v: number) => 1 - Math.pow(1 - clamp01(v), 3);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -178,7 +182,7 @@ export function Hero() {
   // The two words either side of the gap slide apart as the film grows, like Cubekit.
   const shift = useTransform([boxW, gw] as MotionValue<number>[], ([b, g]: number[]) => Math.max(0, (b - g) / 2));
   // At rest the gap is closed (the words touch, reading "one short film"); it opens as you scroll.
-  const closing = useTransform(p, [0, 0.27], [1, 0]);
+  const closing = useTransform(p, [HOLD, 0.27], [1, 0]);
   const wordL = useTransform([shift, closing, gw] as MotionValue<number>[], ([sh, c, g]: number[]) => -sh + c * (g / 2));
   const wordR = useTransform([shift, closing, gw] as MotionValue<number>[], ([sh, c, g]: number[]) => sh - c * (g / 2));
   const caption = useTransform(p, [0.78, 0.9], [0, 1]);
@@ -273,7 +277,7 @@ function ScatterFrame({
   const geo = (sw: number): [number, number, number] | null =>
     sw >= 768 ? [x, y, Math.max(52, (w / 1440) * sw)] : m;
 
-  const spread = useTransform(p, (v) => easeOut(v / 0.3));
+  const spread = useTransform(p, (v) => easeOut((v - HOLD) / (0.3 - HOLD)));
   const left = useTransform(W, (sw) => `${geo(sw)?.[0] ?? 0}%`);
   const top = useTransform(W, (sw) => `${geo(sw)?.[1] ?? 0}%`);
   const width = useTransform(W, (sw) => `${geo(sw)?.[2] ?? 0}px`);
