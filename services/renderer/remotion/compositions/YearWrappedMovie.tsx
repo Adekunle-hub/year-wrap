@@ -1,5 +1,8 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+// @remotion/media works in all three places the movie is drawn: the website's
+// player, the server worker, and rendering in the visitor's own browser.
+import { Audio } from "@remotion/media";
 import type { YearWrappedMovieProps } from "../types";
 import { SceneRenderer } from "../SceneRenderer";
 import { getPop, usePx, type Pop } from "../wrapped/style";
