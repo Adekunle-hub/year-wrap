@@ -16,12 +16,16 @@ import type {
 /**
  * Talks to services/backend's FastAPI app (see app/api/v1/*.py), not a
  * Next.js API route — this app owns no backend logic anymore (PRD v2's
- * Python/FastAPI/Celery/Redis pivot). `credentials: "include"` carries the
- * itsdangerous-signed guest-session cookie cross-origin in dev (backend on
- * :8000, this app on :3000); both must set matching SameSite/CORS config —
- * see services/backend/app/core/config.py `cors_allow_origins`.
+ * Python/FastAPI/Celery/Redis pivot).
+ *
+ * By default the backend is reached through this site's own address:
+ * next.config.ts forwards /api/v1/* to API_PROXY_TARGET. That keeps the
+ * guest-session cookie a same-site cookie, which browsers send; once the site
+ * and the backend live on different domains (vercel.app / onrender.com), a
+ * cross-site SameSite=Lax cookie is never sent and every request would fail.
+ * NEXT_PUBLIC_API_BASE_URL still calls a backend directly when set.
  */
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 const API_V1 = `${API_BASE_URL}/api/v1`;
 
 /** Builds a browser-loadable URL for a local-storage-backed media/thumbnail path (see services/backend's media/storage.py `download_url_for`). */
@@ -171,6 +175,15 @@ export const api = {
     request<{ id: string; status: string }>("/renders", { method: "POST", body: JSON.stringify({ session_id: sessionId }) }),
 
   getRenderStatus: (id: string) => request<RenderStatusResponse>(`/renders/${id}`),
+  /** How far this browser has got making the movie file (0-1). */
+  reportBrowserRenderProgress: (id: string, progress: number) =>
+    request<{ ok: boolean }>(`/renders/${id}/browser-progress?progress=${progress.toFixed(3)}`, { method: "POST" }),
+  /** Where to send the finished movie file made in this browser (straight to storage). */
+  browserMovieUploadUrl: (id: string) =>
+    request<{ upload_url: string; method: string; path: string }>(`/renders/${id}/browser-upload-url`, { method: "POST" }),
+  /** The movie file has been uploaded to `path`. */
+  completeBrowserMovie: (id: string, path: string) =>
+    request<{ ok: boolean }>(`/renders/${id}/browser-complete?path=${encodeURIComponent(path)}`, { method: "POST" }, 60_000),
   /** What a render draws (storyboard, media, numbers): the page plays it live while the file renders. */
   getRenderMovie: (id: string, signal?: AbortSignal) =>
     request<RenderMovieResponse>(`/renders/${id}/movie`, { signal }),
