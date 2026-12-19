@@ -11,6 +11,7 @@ the AI's storyboard is returned unchanged.
 from __future__ import annotations
 
 import logging
+import math
 
 from app.ai.fallback import (
     CHAPTER_FRAMES,
@@ -45,6 +46,25 @@ def _blank_scene(scene_id: str, scene_type: str, animation: str, frames: int, **
         "statisticIds": [],
         "sourceInputIds": [],
     }
+
+
+MIN_FRAMES = 600
+
+
+def fit_length(scenes: list[dict]) -> None:
+    """Stretch or squeeze scene lengths so the movie is 20 to 75 seconds."""
+    total = sum(s["durationFrames"] for s in scenes)
+    if total > MAX_FRAMES:
+        scale = MAX_FRAMES / total
+        for s in scenes:
+            s["durationFrames"] = max(FPS, int(s["durationFrames"] * scale))
+    elif 0 < total < MIN_FRAMES:
+        scale = MIN_FRAMES / total
+        for s in scenes:
+            s["durationFrames"] = min(600, math.ceil(s["durationFrames"] * scale))
+        short = MIN_FRAMES - sum(s["durationFrames"] for s in scenes)
+        if short > 0:
+            scenes[-1]["durationFrames"] = min(600, scenes[-1]["durationFrames"] + short)
 
 
 def apply_photo_plan(storyboard: Storyboard, context: StoryContext) -> Storyboard:
@@ -86,13 +106,9 @@ def apply_photo_plan(storyboard: Storyboard, context: StoryContext) -> Storyboar
             scene_id = "scene_wall"
             while scene_id in {s["id"] for s in scenes}:
                 scene_id += "x"
-            scenes.insert(wall_at, _blank_scene(scene_id, "highlight", "photo-mosaic", 105, headline="All of it counted", caption=f"{len(visual)} photos. Every one of them.", mediaIds=heroes[:MAX_MONTAGE_PHOTOS]))
+            scenes.insert(wall_at, _blank_scene(scene_id, "highlight", "photo-mosaic", 105, headline="Every frame, accounted for", caption=f"{len(visual)} photos. Every one of them.", mediaIds=heroes[:MAX_MONTAGE_PHOTOS]))
 
-        total = sum(s["durationFrames"] for s in scenes)
-        if total > MAX_FRAMES:
-            scale = MAX_FRAMES / total
-            for s in scenes:
-                s["durationFrames"] = max(FPS, int(s["durationFrames"] * scale))
+        fit_length(scenes)
         data["scenes"] = scenes
         data["durationFrames"] = sum(s["durationFrames"] for s in scenes)
         return Storyboard.model_validate(data)
