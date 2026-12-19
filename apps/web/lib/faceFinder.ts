@@ -11,10 +11,14 @@ import { extractCaptureDate } from "@/lib/upload";
 
 type FaceApi = typeof import("@vladmandic/face-api");
 
-/** How close two faces must be to count as the same person (lower = stricter). */
-const MATCH_DISTANCE = 0.5;
+/** How close two faces must be to count as the same person (lower = stricter).
+ *  0.6 is the model's own recommended cut-off; selfies vs. candid photos often land at 0.45-0.6. */
+const MATCH_DISTANCE = 0.6;
+/** Faces a little further off than a match are offered as "not sure" if nothing better is found. */
+const MAYBE_DISTANCE = 0.75;
+const MAX_MAYBES = 12;
 /** Photos are shrunk to this many pixels on the long side before looking for faces. */
-const SCAN_SIZE = 640;
+const SCAN_SIZE = 800;
 /** Stop looking once this many photos with the person are found: it bounds the wait. */
 const DEFAULT_STOP_AT = 120;
 
@@ -50,9 +54,28 @@ export function loadFaceModels(): Promise<FaceApi> {
 export const isImageFile = (file: File) =>
   (file.type.startsWith("image/") && file.type !== "image/gif") || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
 
+const isHeic = (file: File) => /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+
+async function decode(file: File): Promise<ImageBitmap | null> {
+  try {
+    return await createImageBitmap(file);
+  } catch {
+    if (!isHeic(file)) return null;
+  }
+  // iPhone HEIC photos: most browsers can't open them directly, so convert first.
+  try {
+    const { default: heic2any } = await import("heic2any");
+    const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.7 });
+    return await createImageBitmap(Array.isArray(out) ? out[0] : out);
+  } catch {
+    return null;
+  }
+}
+
 async function toCanvas(file: File, maxSide: number): Promise<HTMLCanvasElement | null> {
   try {
-    const bitmap = await createImageBitmap(file);
+    const bitmap = await decode(file);
+    if (!bitmap) return null;
     const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -67,7 +90,7 @@ async function toCanvas(file: File, maxSide: number): Promise<HTMLCanvasElement 
 
 async function facesIn(faceapi: FaceApi, canvas: HTMLCanvasElement) {
   return faceapi
-    .detectAllFaces(canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 }))
+    .detectAllFaces(canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.4 }))
     .withFaceLandmarks(true)
     .withFaceDescriptors();
 }
@@ -87,6 +110,16 @@ export async function referenceFaces(files: File[]): Promise<Float32Array[]> {
 }
 
 export type FaceMatch = { file: File; date: string | null; distance: number };
+export type ScanResult = {
+  matches: FaceMatch[];
+  /** Faces that are close but not close enough: offered to the person to confirm. */
+  maybes: FaceMatch[];
+  eligible: number;
+  scanned: number;
+  /** How many scanned photos had any face in them, and the smallest distance seen (for messages). */
+  withFaces: number;
+  closest: number | null;
+};
 export type ScanProgress = { phase: "dates" | "faces"; scanned: number; total: number; found: number };
 
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -109,7 +142,7 @@ export async function findPerson(
   files: File[],
   refs: Float32Array[],
   opts: { since: string; stopAt?: number; onProgress?: (p: ScanProgress) => void; signal?: AbortSignal }
-): Promise<{ matches: FaceMatch[]; eligible: number; scanned: number }> {
+): Promise<ScanResult> {
   const faceapi = await loadFaceModels();
   const stopAt = opts.stopAt ?? DEFAULT_STOP_AT;
   const images = files.filter(isImageFile);
@@ -129,7 +162,10 @@ export async function findPerson(
   // 2. Look for the person, in random order so the result isn't all one week.
   const order = shuffled(dated);
   const matches: FaceMatch[] = [];
+  const near: FaceMatch[] = [];
   let scanned = 0;
+  let withFaces = 0;
+  let closest: number | null = null;
   for (const item of order) {
     if (opts.signal?.aborted || matches.length >= stopAt) break;
     const canvas = await toCanvas(item.file, SCAN_SIZE);
@@ -137,13 +173,20 @@ export async function findPerson(
       const faces = await facesIn(faceapi, canvas);
       let best = Infinity;
       for (const face of faces) for (const ref of refs) best = Math.min(best, faceapi.euclideanDistance(face.descriptor, ref));
+      if (faces.length) withFaces++;
+      if (best < Infinity) {
+        closest = closest === null ? best : Math.min(closest, best);
+        console.debug(`[find me] ${item.file.name}: ${faces.length} face(s), closest distance ${best.toFixed(2)}`);
+      }
       if (best <= MATCH_DISTANCE) matches.push({ file: item.file, date: item.date, distance: best });
+      else if (best <= MAYBE_DISTANCE) near.push({ file: item.file, date: item.date, distance: best });
     }
     scanned++;
     opts.onProgress?.({ phase: "faces", scanned, total: order.length, found: matches.length });
     await tick();
   }
-  return { matches, eligible: dated.length, scanned };
+  near.sort((a, b) => a.distance - b.distance);
+  return { matches, maybes: near.slice(0, MAX_MAYBES), eligible: dated.length, scanned, withFaces, closest };
 }
 
 /** Picks up to `count` photos at random, spread across the months so one busy month doesn't take over. */
