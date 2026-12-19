@@ -11,6 +11,7 @@ placeholder; every number shown is computed by the renderer from the
 uploaded media itself.
 """
 
+from app.ai.awards import build_personal_award, pick, seed_for
 from app.ai.photo_select import chronological, month_chapters, photo_score, select_heroes
 from app.ai.types import StoryContext
 
@@ -46,25 +47,19 @@ GENRE_ALIASES = {
 GENRE_TONE = {"survival": "drama", "romance": "romantic"}
 TONES = ("comedy", "romantic", "adventure", "drama", "comeback", "chaos")
 
-AWARD_BY_GENRE = {
-    "comedy": {"title": "Chief Chaos Officer", "description": "For turning an ordinary year into a running bit."},
-    "chaos": {"title": "Main Character of the Year", "description": "No notes. Several incidents."},
-    "romantic": {"title": "Hopeless Romantic of the Year", "description": "For loving loudly and on purpose."},
-    "romance": {"title": "Hopeless Romantic of the Year", "description": "For loving loudly and on purpose."},
-    "adventure": {"title": "Professional Explorer", "description": "For saying yes to the detour."},
-    "drama": {"title": "Best Lead Performance", "description": "Every scene, fully committed."},
-    "comeback": {"title": "Comeback of the Year", "description": "Down, never out."},
-    "survival": {"title": "Still Standing", "description": "Survived it. Filmed it."},
-}
-DEFAULT_AWARD = {"title": "CEO of Figuring Things Out", "description": "Against all odds, still standing."}
+# Awards are built from the person's own photos and answers: app/ai/awards.py.
 
 
-# Story answers shown as quote scenes, in order: default headline, and the
-# upload categories of the photo that goes with the story.
+# Story answers shown as quote scenes, in order: headlines to choose from
+# when there's no AI-written one (varied per person, never one stock line),
+# and the upload categories of the photo that goes with the story.
 OWN_WORDS = [
-    ("real_moment", "The moment that mattered", ("real_moment",)),
-    ("secret_story_note", "The story behind it", ("secret_story", "favourite_photo")),
+    ("real_moment", ("Still thinking about this", "Core memory", "This one stays", "Remember this?", "The part you'd replay"), ("real_moment",)),
+    ("secret_story_note", ("Behind the photo", "The untold part", "Off the record", "What the photo doesn't say"), ("secret_story", "favourite_photo")),
 ]
+
+WALL_LINES = ("Every frame, accounted for", "The whole camera roll, in one shot", "Zero skips", "Proof of a full year", "All of this happened")
+FINALE_LINES = ("Sequel already in production.", "Same lead, new season.", "To be continued.", "The next chapter starts now.", "Watch this space.")
 
 
 def _story(answers: dict, key: str) -> dict:
@@ -130,10 +125,11 @@ def build_fallback_storyboard(context: StoryContext) -> dict:
     many = len(visual) > MAX_MONTAGE_PHOTOS + 4
     heroes = select_heroes(visual, HEROES_WITH_CHAPTERS if many else MAX_MONTAGE_PHOTOS)
     montage = [m["id"] for m in heroes]
+    seed = seed_for(context.available_media, context.first_name or "")
     # The person's own words (typed, or voice notes turned into text).
     own_words = [
-        (key, _story(context.answers, key).get("headline") or headline, text, categories)
-        for key, headline, categories in OWN_WORDS
+        (key, _story(context.answers, key).get("headline") or pick(headlines, seed, key), text, categories)
+        for key, headlines, categories in OWN_WORDS
         if (text := _answer_text(context.answers, key))
     ]
     plot_twist = _answer_text(context.answers, "plot_twist")
@@ -212,7 +208,7 @@ def build_fallback_storyboard(context: StoryContext) -> dict:
                 "highlight",
                 "photo-mosaic",
                 105 if many else 84,
-                headline="All of it counted",
+                headline=pick(WALL_LINES, seed, "wall"),
                 # The wall itself shows every photo in the movie; these are its anchors.
                 caption=f"{len(ids)} photos. Every one of them." if many else None,
                 mediaIds=montage[:12],
@@ -251,7 +247,16 @@ def build_fallback_storyboard(context: StoryContext) -> dict:
             )
         )
 
-    award = AWARD_BY_GENRE.get(genre or "", DEFAULT_AWARD)
+    plot_twist_story = _story(context.answers, "plot_twist").get("headline")
+    short_twist = plot_twist if plot_twist and len(plot_twist.split()) <= 8 else None
+    award = build_personal_award(
+        context.available_media,
+        context.answers,
+        year=context.year,
+        first_name=name,
+        genre=genre,
+        plot_twist_headline=plot_twist_story or short_twist,
+    )
     scenes.append(
         _scene(
             "scene_award",
@@ -266,6 +271,7 @@ def build_fallback_storyboard(context: StoryContext) -> dict:
     )
 
     next_chapter = _answer_text(context.answers, "next_chapter")
+    finale_line = pick(FINALE_LINES, seed, "finale")
     scenes.append(
         _scene(
             "scene_finale",
@@ -273,7 +279,7 @@ def build_fallback_storyboard(context: StoryContext) -> dict:
             "finale",
             96,
             headline="See you in",
-            caption=_clip(next_chapter, 220) if next_chapter else "Your story is far from over.",
+            caption=_clip(next_chapter, 220) if next_chapter else finale_line,
             mediaIds=montage[-5:],
             sourceInputIds=["next_chapter"] if next_chapter else [],
         )
@@ -311,5 +317,5 @@ def build_fallback_storyboard(context: StoryContext) -> dict:
         "durationFrames": total_frames,
         "scenes": scenes,
         "personalAward": award,
-        "closingMessage": "Your story is far from over.",
+        "closingMessage": _clip(next_chapter, 400) if next_chapter else finale_line,
     }
