@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
 import { Suspense } from "react";
 import { RenderWatcher } from "@/components/shared/RenderWatcher";
 import { Toaster } from "@/components/ui/sonner";
+import { cubeSans } from "@/features/landing/fonts";
 import "./globals.css";
-
-const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
 
 export const metadata: Metadata = {
   title: {
@@ -17,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${manrope.variable} h-full antialiased`}>
+    <html lang="en" className={`${cubeSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         {children}
         {/* Reads the URL: streams in after the page, never blocks it. */}
