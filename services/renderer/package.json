@@ -17,6 +17,7 @@
     "@remotion/bundler": "^4.0.549",
     "@remotion/cli": "^4.0.549",
     "@remotion/fonts": "^4.0.549",
+    "@remotion/media": "4.0.549",
     "@remotion/renderer": "^4.0.549",
     "@remotion/transitions": "^4.0.549",
     "fluent-ffmpeg": "^2.1.3",
