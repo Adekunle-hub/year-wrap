@@ -26,6 +26,9 @@ class RenderOut(BaseModel):
 
 class RenderStatusOut(RenderOut):
     download_url: str | None = None
+    # True when the visitor's browser makes this movie (MOVIE_RENDERER=browser):
+    # the movie page renders it and uploads the file.
+    made_in_browser: bool = False
 
 
 class RenderClaimOut(BaseModel):
