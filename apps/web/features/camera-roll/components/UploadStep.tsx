@@ -14,7 +14,6 @@ import type { LocalFile } from "@/features/camera-roll/hooks/useCameraRollFlow";
 
 type UploadStepProps = {
   files: LocalFile[];
-  allUploadsSettled: boolean;
   busy: boolean;
   onSelect: (files: FileList | File[]) => void;
   onRetry: (key: string) => void;
@@ -22,9 +21,10 @@ type UploadStepProps = {
   onContinue: () => void;
 };
 
-export function UploadStep({ files, allUploadsSettled, busy, onSelect, onRetry, onRemove, onContinue }: UploadStepProps) {
+export function UploadStep({ files, busy, onSelect, onRetry, onRemove, onContinue }: UploadStepProps) {
   const inputId = useId();
   const failedCount = files.filter((file) => file.status === "error").length;
+  const firstError = files.find((file) => file.status === "error" && file.error)?.error?.replace(/\.$/, "");
   const uploadingCount = files.filter((file) => file.status === "uploading" || file.status === "queued").length;
   const [isDragging, setIsDragging] = useState(false);
 
@@ -135,6 +135,7 @@ export function UploadStep({ files, allUploadsSettled, busy, onSelect, onRetry, 
                 <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/65 px-1.5 text-center text-white" title={file.error}>
                   <AlertCircle aria-hidden="true" className="size-4 text-[#ff9b8a]" />
                   <span className="text-[11px] font-semibold leading-tight">Didn&apos;t upload</span>
+                  {file.error && <span className="line-clamp-3 text-[9px] leading-tight opacity-80">{file.error}</span>}
                   <button
                     type="button"
                     onClick={() => onRetry(file.key)}
@@ -162,7 +163,8 @@ export function UploadStep({ files, allUploadsSettled, busy, onSelect, onRetry, 
             <p role="alert" className="mt-3 flex items-start gap-2 rounded-[8px] border border-destructive/25 bg-destructive/5 px-3.5 py-2.5 text-xs leading-5 text-foreground">
               <AlertCircle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-destructive" />
               <span>
-                {failedCount === 1 ? "1 file didn't upload." : `${failedCount} files didn't upload.`} Tap Retry, or remove {failedCount === 1 ? "it" : "them"} with × and add {failedCount === 1 ? "it" : "them"} again. You can also continue without {failedCount === 1 ? "it" : "them"}.
+                {failedCount === 1 ? "1 file didn't upload." : `${failedCount} files didn't upload.`}
+                {firstError ? ` Reason: ${firstError}.` : ""} Tap Retry, or remove {failedCount === 1 ? "it" : "them"} with × and add {failedCount === 1 ? "it" : "them"} again. You can also continue without {failedCount === 1 ? "it" : "them"}.
               </span>
             </p>
           )}
@@ -170,12 +172,12 @@ export function UploadStep({ files, allUploadsSettled, busy, onSelect, onRetry, 
       )}
 
       <div className="mt-7 flex flex-col items-center gap-3">
-        <Button size="lg" onClick={onContinue} disabled={!allUploadsSettled || busy} className="w-full rounded-[8px] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto sm:min-w-56">
+        <Button size="lg" onClick={onContinue} disabled={files.length === 0 || busy} className="w-full rounded-[8px] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto sm:min-w-56">
           {busy ? "Loading uploads…" : <>Continue{files.length > 0 && <> · <span className="tabular-nums">{files.length}</span></>}</>}
         </Button>
         {!files.length && <p className="text-xs text-muted-foreground">Choose at least one photo or video to continue.</p>}
         {files.length > 0 && uploadingCount > 0 && (
-          <p className="text-xs text-muted-foreground">Waiting for {uploadingCount} {uploadingCount === 1 ? "upload" : "uploads"} to finish.</p>
+          <p className="text-xs text-muted-foreground">{uploadingCount} still uploading. Continue now, they keep uploading while you choose.</p>
         )}
       </div>
     </FlowShell>
