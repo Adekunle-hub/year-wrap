@@ -42,11 +42,11 @@ export function ThemePicker({
             <Label
               key={theme}
               htmlFor={id}
-              className={`group flex cursor-pointer flex-col gap-4 rounded-2xl border p-4 text-left transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+              className={`group flex cursor-pointer flex-col gap-4 rounded-[10px] border p-4 text-left transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
                 selected ? "border-primary bg-primary/[0.04] shadow-[0_0_0_1px_var(--primary)]" : "border-border bg-background hover:border-primary/35"
               }`}
             >
-              <span aria-hidden="true" className="flex h-12 gap-1.5 overflow-hidden rounded-xl">
+              <span aria-hidden="true" className="flex h-12 gap-1.5 overflow-hidden rounded-[8px]">
                 {SWATCHES[theme].map((swatch, index) => (
                   <span key={swatch} className={`flex-1 rounded-md transition-transform duration-300 group-hover:-translate-y-0.5 ${index === 1 ? "mt-2" : index === 2 ? "mt-1" : ""}`} style={{ backgroundColor: swatch }} />
                 ))}
