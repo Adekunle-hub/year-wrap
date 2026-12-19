@@ -95,7 +95,7 @@ export function OwnAudioUpload({ sessionId, onUploaded, disabled }: { sessionId:
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={disabled || busy}
-        className="flex w-full items-center gap-3 rounded-xl border border-dashed border-primary/40 bg-primary/[0.03] px-4 py-3 text-left transition hover:bg-primary/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70"
+        className="flex w-full items-center gap-3 rounded-[8px] border border-dashed border-primary/40 bg-primary/[0.03] px-4 py-3 text-left transition hover:bg-primary/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70"
       >
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
           {busy ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <Upload aria-hidden="true" className="size-4" />}
@@ -173,7 +173,7 @@ export function OwnAudioPartPicker({
   const progress = listening && positionMs !== null ? Math.min(100, Math.max(0, ((positionMs - startMs) / LISTEN_MS) * 100)) : 0;
 
   return (
-    <div className="rounded-xl border border-border bg-background px-3.5 py-3">
+    <div className="rounded-[8px] border border-border bg-background px-3.5 py-3">
       {soundtrack.audioUrl && (
         <audio
           ref={audioRef}
