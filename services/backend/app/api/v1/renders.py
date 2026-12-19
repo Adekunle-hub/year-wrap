@@ -53,10 +53,19 @@ def create_render(
     db.commit()
     db.refresh(job)
 
+    _notify_worker(job)
+    return job
+
+
+def _notify_worker(job: RenderJob) -> None:
+    """Tells a render worker there's work. Nothing to do when browsers make the movies."""
+    if settings.movie_renderer != "worker":
+        return
+    from app.renderer_wake import wake_renderer
     from app.tasks.render_tasks import run_render_job
 
     run_render_job.delay(str(job.id))
-    return job
+    wake_renderer("movie requested")  # starts a sleeping worker; no-op unless configured
 
 
 def _movie_inputs(db: DbSession, session_id: uuid.UUID, storyboard_row: StoryboardModel) -> tuple[dict, list[dict], dict]:
@@ -132,54 +141,92 @@ def get_render(
     get_session_or_404(db, job.session_id, owner_id)
 
     download_url = storage.download_url_for(job.output_path) if job.output_path else None
-    return RenderStatusOut(**RenderOut.model_validate(job).model_dump(), download_url=download_url)
+    return RenderStatusOut(
+        **RenderOut.model_validate(job).model_dump(),
+        download_url=download_url,
+        made_in_browser=settings.movie_renderer == "browser",
+    )
 
 
-@router.post("/{render_id}/retry", response_model=RenderOut)
-def retry_render(
-    render_id: uuid.UUID,
-    db: DbSession = Depends(get_db),
-    owner_id: str = Depends(owner_id_dependency),
-):
+# --- Movies made in the visitor's browser (MOVIE_RENDERER=browser) ---
+
+MAX_BROWSER_MOVIE_BYTES = 80 * 1024 * 1024  # a 30-60 s movie is ~5-15 MB
+
+
+def _browser_job(db: DbSession, render_id: uuid.UUID, owner_id: str) -> RenderJob:
+    if settings.movie_renderer != "browser":
+        raise HTTPException(status_code=409, detail="Movies are made by the render worker")
     job = db.get(RenderJob, render_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Render job not found")
     get_session_or_404(db, job.session_id, owner_id)
-
-    if job.status != "failed":
-        raise HTTPException(status_code=400, detail="Only a failed render job can be retried")
-    if job.attempts >= MAX_ATTEMPTS:
-        raise HTTPException(status_code=400, detail=f"Max attempts ({MAX_ATTEMPTS}) reached")
-
-    job.status = "queued"
-    job.error_code = None
-    job.error_message = None
-    db.commit()
-    db.refresh(job)
-
-    from app.tasks.render_tasks import run_render_job
-
-    run_render_job.delay(str(job.id))
+    if job.status not in ("queued", "processing"):
+        raise HTTPException(status_code=409, detail=f"This movie is already {job.status}")
     return job
 
 
-@router.post("/{render_id}/cancel", response_model=RenderOut)
-def cancel_render(
+@router.post("/{render_id}/browser-progress")
+def browser_progress(
+    render_id: uuid.UUID,
+    progress: float,
+    db: DbSession = Depends(get_db),
+    owner_id: str = Depends(owner_id_dependency),
+):
+    """The movie page reports how far its browser has got, so the progress
+    pill on other pages (and a reload) shows it like a worker's."""
+    job = _browser_job(db, render_id, owner_id)
+    now = datetime.now(timezone.utc)
+    if job.status == "queued":
+        job.status = "processing"
+        job.started_at = job.started_at or now
+        job.attempts += 1
+    job.progress = max(0.0, min(0.99, progress))
+    job.worker_id = "browser"
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/{render_id}/browser-upload-url")
+def browser_upload_url(
     render_id: uuid.UUID,
     db: DbSession = Depends(get_db),
     owner_id: str = Depends(owner_id_dependency),
 ):
-    job = db.get(RenderJob, render_id)
-    if job is None:
-        raise HTTPException(status_code=404, detail="Render job not found")
-    get_session_or_404(db, job.session_id, owner_id)
+    """Where the browser sends the finished MP4: straight to storage (a
+    one-time Supabase link), so the file never passes through the website's
+    forwarding or this server's memory."""
+    job = _browser_job(db, render_id, owner_id)
+    # Fresh name per attempt: a signed upload can't overwrite an existing file.
+    path = f"{job.session_id}/{job.id}-{uuid.uuid4().hex[:12]}.mp4"
+    upload_url, method = storage.upload_url_for(path)
+    return {"upload_url": upload_url, "method": method, "path": path}
 
-    if job.status in ("completed", "cancelled"):
-        raise HTTPException(status_code=400, detail=f"Cannot cancel a job that is already {job.status}")
-    job.status = "cancelled"
+
+@router.post("/{render_id}/browser-complete")
+def browser_complete(
+    render_id: uuid.UUID,
+    path: str,
+    db: DbSession = Depends(get_db),
+    owner_id: str = Depends(owner_id_dependency),
+):
+    """The browser has uploaded the movie to `path` (from browser-upload-url)."""
+    job = _browser_job(db, render_id, owner_id)
+    if not (path.startswith(f"{job.session_id}/{job.id}-") and path.endswith(".mp4") and storage.is_safe_path(path)):
+        raise HTTPException(status_code=400, detail="Not this movie's upload")
+    data = storage.read_bytes(path)
+    if data is None:
+        raise HTTPException(status_code=400, detail="The movie file didn't arrive")
+    # An MP4 starts with an "ftyp" box: refuse anything else.
+    if len(data) < 1024 or len(data) > MAX_BROWSER_MOVIE_BYTES or data[4:8] != b"ftyp":
+        raise HTTPException(status_code=400, detail="Not an MP4 movie")
+
+    job.status = "completed"
+    job.progress = 1.0
+    job.output_path = path
+    job.worker_id = "browser"
+    job.completed_at = datetime.now(timezone.utc)
     db.commit()
-    db.refresh(job)
-    return job
+    return {"ok": True}
 
 
 # --- Internal endpoints used by services/renderer, not by the browser ---
@@ -197,6 +244,8 @@ def next_queued_job(
 ):
     """Polled by services/renderer when it has no push notification to act on."""
     _require_internal_token(x_internal_token)
+    if settings.movie_renderer != "worker":
+        return {"job": None}  # visitors' browsers make the movies
     job = (
         db.query(RenderJob)
         .filter(RenderJob.status == "queued")
@@ -312,7 +361,7 @@ async def upload_output(
 
     body = await request.body()
     output_path = f"{job.session_id}/{job.id}.mp4"
-    storage.write_local_bytes(output_path, body)
+    storage.write_bytes(output_path, body, "video/mp4")
 
     job.status = "completed"
     job.progress = 1.0
