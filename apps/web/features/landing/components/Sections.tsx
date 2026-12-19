@@ -89,17 +89,19 @@ export function Nav() {
  * Everything is driven by scroll position (framer-motion useScroll).
  */
 
-// x/y: where each frame's top-left ends up, as a % of the screen; w: its width
-// at a 1440px screen; d: how fast it drifts away later.
-const SCATTER = [
-  { x: 3, y: 17, w: 104, f: 0, d: 0.5, show: true },
-  { x: 88, y: 5, w: 92, f: 3, d: 1, show: true },
-  { x: 15, y: 54, w: 84, f: 2, d: 0.7, show: false },
-  { x: 77, y: 38, w: 88, f: 1, d: 0.4, show: false },
-  { x: 85, y: 66, w: 100, f: 0, d: 0.9, show: false },
-  { x: 4, y: 74, w: 96, f: 3, d: 0.6, show: true },
-  { x: 60, y: 84, w: 76, f: 2, d: 0.8, show: false },
-  { x: 33, y: 86, w: 74, f: 1, d: 0.5, show: false },
+// Where each frame ends up. Desktop: x/y are % of the screen (top-left corner),
+// w is its width at a 1440px screen. Phone: m is [x %, y %, width in px] around the
+// text, or null to leave that frame out. d: how fast it drifts away later.
+type Spot = { x: number; y: number; w: number; f: number; d: number; m: [number, number, number] | null };
+const SCATTER: Spot[] = [
+  { x: 3, y: 17, w: 104, f: 0, d: 0.5, m: [4, 9, 66] },
+  { x: 88, y: 5, w: 92, f: 3, d: 1, m: [76, 8, 66] },
+  { x: 15, y: 54, w: 84, f: 2, d: 0.7, m: [-13, 40, 60] },
+  { x: 77, y: 38, w: 88, f: 1, d: 0.4, m: [93, 47, 60] },
+  { x: 85, y: 66, w: 100, f: 0, d: 0.9, m: [72, 77, 78] },
+  { x: 4, y: 74, w: 96, f: 3, d: 0.6, m: [5, 79, 78] },
+  { x: 60, y: 84, w: 76, f: 2, d: 0.8, m: [39, 87, 58] },
+  { x: 33, y: 86, w: 74, f: 1, d: 0.5, m: null },
 ];
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -265,29 +267,33 @@ export function Hero() {
 }
 
 function ScatterFrame({
-  x, y, w, f, d, show, p, W, H,
-}: {
-  x: number; y: number; w: number; f: number; d: number; show: boolean;
-  p: MotionValue<number>; W: MotionValue<number>; H: MotionValue<number>;
-}) {
-  // Width in px at the current screen, as in the CSS below (min 52px).
-  const px = (screenW: number) => Math.max(52, (w / 1440) * screenW);
+  x, y, w, f, d, m, p, W, H,
+}: Spot & { p: MotionValue<number>; W: MotionValue<number>; H: MotionValue<number> }) {
+  // Where this frame sits for the current screen: left %, top %, width px (or null = leave out).
+  const geo = (sw: number): [number, number, number] | null =>
+    sw >= 768 ? [x, y, Math.max(52, (w / 1440) * sw)] : m;
+
   const spread = useTransform(p, (v) => easeOut(v / 0.3));
+  const left = useTransform(W, (sw) => `${geo(sw)?.[0] ?? 0}%`);
+  const top = useTransform(W, (sw) => `${geo(sw)?.[1] ?? 0}%`);
+  const width = useTransform(W, (sw) => `${geo(sw)?.[2] ?? 0}px`);
+  const display = useTransform(W, (sw) => (sw > 0 && geo(sw) ? "block" : "none"));
   // From the middle of the screen (behind the text) out to its place.
-  const tx = useTransform([spread, W] as MotionValue<number>[], ([t, sw]: number[]) => (sw / 2 - (x / 100) * sw - px(sw) / 2) * (1 - t));
-  const ty = useTransform([spread, W, H] as MotionValue<number>[], ([t, sw, sh]: number[]) => (sh / 2 - (y / 100) * sh - (px(sw) * 16) / 9 / 2) * (1 - t));
+  const tx = useTransform([spread, W] as MotionValue<number>[], ([t, sw]: number[]) => {
+    const g = geo(sw);
+    return g ? (sw / 2 - (g[0] / 100) * sw - g[2] / 2) * (1 - t) : 0;
+  });
+  const ty = useTransform([spread, W, H] as MotionValue<number>[], ([t, sw, sh]: number[]) => {
+    const g = geo(sw);
+    return g ? (sh / 2 - (g[1] / 100) * sh - (g[2] * 16) / 9 / 2) * (1 - t) : 0;
+  });
   const drift = useTransform(p, [0.3, 0.55], [0, -420 * d]);
   const scale = useTransform(spread, (t) => lerp(0.55, 1, t));
   const rotate = useTransform(spread, (t) => lerp(i2deg(x, y), 0, t));
-  const fade = useTransform(p, [0.3, 0.5], [1, 0]);
-  const opacity = useTransform([fade, W] as MotionValue<number>[], ([o, sw]: number[]) => (sw > 0 ? o : 0));
+  const opacity = useTransform(p, [0.3, 0.5], [1, 0]);
   const yAll = useTransform([ty, drift] as MotionValue<number>[], ([a, b]: number[]) => a + b);
   return (
-    <motion.div
-      aria-hidden="true"
-      style={{ left: `${x}%`, top: `${y}%`, width: `max(52px, ${((w / 1440) * 100).toFixed(2)}vw)`, x: tx, y: yAll, scale, rotate, opacity }}
-      className={`absolute z-0 will-change-transform ${show ? "" : "hidden md:block"}`}
-    >
+    <motion.div aria-hidden="true" style={{ left, top, width, display, x: tx, y: yAll, scale, rotate, opacity }} className="absolute z-0 will-change-transform">
       <MiniFrame index={f} className="rounded-[4px] shadow-[0_18px_40px_-18px_rgba(13,15,18,0.55)]" />
     </motion.div>
   );
@@ -346,14 +352,12 @@ export function Story() {
           ))}
         </div>
       </div>
-      <div className="mx-auto w-full max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
-        <div className="grid gap-14 lg:grid-cols-2 lg:gap-24">
+      <div className="mx-auto w-full max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
           <div>
             <Label>Process</Label>
             <h2 id="story-title" className={`${H2} mt-6`}>
-              How it
-              <br />
-              works
+              How it works
             </h2>
             <p className="mt-7 max-w-md text-[15px] leading-7 text-[#4d5157]">
               Every year leaves a camera roll nobody scrolls back through. YearWrapped turns it into a short film: your photos in order, the real date on each one, your words, and a song you pick.
@@ -413,7 +417,7 @@ export function ModeStack({
 }: { loading: ExperienceMode | null; error: string | null; onSelect: (m: ExperienceMode) => void }) {
   return (
     <section id="choose" aria-labelledby="choose-title" className="scroll-mt-4 bg-white">
-      <div className="mx-auto w-full max-w-7xl px-5 pb-28 pt-24 sm:px-8 sm:pb-40 sm:pt-32">
+      <div className="mx-auto w-full max-w-7xl px-5 pb-16 pt-14 sm:px-8 sm:pb-24 sm:pt-20">
         <div className="mx-auto max-w-3xl text-center">
           <Label>Start</Label>
           <h2 id="choose-title" className={`${H2} mt-6`}>
@@ -422,7 +426,7 @@ export function ModeStack({
           <p className="mx-auto mt-5 max-w-md text-[15px] leading-7 text-[#666a70]">A camera roll, your own words, or both. You decide what goes in.</p>
         </div>
 
-        <ul aria-label="Choose a movie-making mode" className="mx-auto mt-14 max-w-5xl">
+        <ul aria-label="Choose a movie-making mode" className="mx-auto mt-10 max-w-5xl">
           {MODES.map((m, i) => (
             <li key={m.id} className="sticky pb-6 sm:pb-10" style={{ top: `${88 + i * 18}px`, zIndex: i + 1 }}>
               <button
@@ -479,7 +483,7 @@ const FAQ = [
 export function Faq() {
   return (
     <section id="faq" aria-labelledby="faq-title" className="scroll-mt-4 bg-white">
-      <div className="mx-auto grid w-full max-w-7xl gap-12 px-5 pb-28 sm:px-8 sm:pb-40 lg:grid-cols-[0.85fr_1.15fr] lg:gap-24">
+      <div className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-16 sm:px-8 sm:pb-24 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
         <div>
           <Label>FAQ</Label>
           <h2 id="faq-title" className={`${H2} mt-6`}>
@@ -509,7 +513,7 @@ export function Faq() {
 export function Cta() {
   return (
     <section aria-labelledby="cta-title" className="bg-[#f6f4ee]">
-      <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-5 py-28 text-center sm:py-40">
+      <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-5 py-16 text-center sm:py-24">
         <Label>Ready when you are</Label>
         <h2 id="cta-title" className={`${H2} mt-6`}>
           Make time for your year, create your movie
@@ -530,7 +534,7 @@ export function Cta() {
 export function SiteFooter() {
   return (
     <footer className="bg-[#0d0f12] text-white">
-      <div className="mx-auto grid w-full max-w-7xl gap-12 px-5 pb-14 pt-16 sm:px-8 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
+      <div className="mx-auto grid w-full max-w-7xl gap-12 px-5 pb-10 pt-12 sm:px-8 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
         <div>
           <Link href="/" className="inline-flex items-center gap-2">
             <BrandMark className="size-7 [--primary:#ffffff] [--primary-foreground:#0d0f12]" />
