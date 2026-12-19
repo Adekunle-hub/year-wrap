@@ -138,3 +138,13 @@ export function parseCapture(capturedAt: string | null | undefined): CaptureDate
 }
 
 export const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * "#rrggbb" plus an opacity (0-1) as rgba(). Use this rather than appending
+ * two hex digits ("#ffb54755"): rendering in the visitor's browser
+ * (@remotion/web-renderer) doesn't read 8-digit hex colours in gradients.
+ */
+export function rgba(hex: string, alpha: number): string {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${Number(alpha.toFixed(3))})`;
+}
