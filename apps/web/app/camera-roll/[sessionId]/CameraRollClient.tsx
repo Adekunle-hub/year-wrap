@@ -23,7 +23,6 @@ function CameraRollFlow({ sessionId }: { sessionId: string }) {
     return (
       <UploadStep
         files={flow.files}
-        allUploadsSettled={flow.allUploadsSettled}
         busy={flow.busy}
         onSelect={flow.selectFiles}
         onRetry={flow.retryFile}
@@ -42,6 +41,7 @@ function CameraRollFlow({ sessionId }: { sessionId: string }) {
         onToggleFavorite={flow.toggleFavorite}
         allowAiAnalysis={flow.allowAiAnalysis}
         busy={flow.busy}
+        uploads={flow.uploadTotals}
         onToggleRemoved={flow.toggleRemoved}
         onBack={flow.backToUpload}
         onAllowAiAnalysis={flow.setAllowAiAnalysis}
