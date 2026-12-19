@@ -66,8 +66,7 @@ def _audio_path(db: DbSession, asset_id: str) -> str | None:
     asset = db.get(MediaAsset, uuid.UUID(str(asset_id)))
     if asset is None or asset.media_type != "audio":
         return None
-    path = storage.local_path(asset.storage_path)
-    return str(path) if path is not None and path.exists() else None
+    return storage.local_copy(asset.storage_path)
 
 
 def _work(db: DbSession, answer: Answer) -> dict:
